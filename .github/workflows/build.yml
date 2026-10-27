@@ -1,0 +1,15 @@
+name: C++98 build and contracts
+on:
+  push:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++98 scaffold
+        run: make
+      - name: Test shared contracts
+        run: ./tests/test_contracts.sh
+      - name: Verify clean build
+        run: make re

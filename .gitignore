@@ -1,0 +1,13 @@
+# Compiled artifacts
+webserv
+build/
+*.o
+*.d
+# Editor/system files
+.vscode/
+.idea/
+.DS_Store
+# Local logs and uploaded user data
+*.log
+www/uploads/*
+!www/uploads/.gitkeep
