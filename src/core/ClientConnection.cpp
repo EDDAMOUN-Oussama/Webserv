@@ -1,6 +1,4 @@
 #include "core/ClientConnection.hpp"
-
-namespace ws {
 ClientConnection::ClientConnection(int socketFd)
     : fd(socketFd), state(CLIENT_READING), sentBytes(0) {}
 
@@ -11,4 +9,3 @@ void ClientConnection::prepareResponse(const std::string &serialized)
     sentBytes = 0;
     state = CLIENT_WRITING;
 }
-} // namespace ws

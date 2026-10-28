@@ -1,6 +1,4 @@
 #include "config/Router.hpp"
-
-namespace ws {
 const LocationConfig *Router::matchLocation(const ServerConfig &server,
                                             const std::string &urlPath) const
 {
@@ -23,4 +21,3 @@ const LocationConfig *Router::matchLocation(const ServerConfig &server,
     }
     return best;
 }
-} // namespace ws

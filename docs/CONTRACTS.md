@@ -39,3 +39,7 @@
 - Use Pull Requests, never push directly to protected `main`.
 - Merge small working slices and synchronize branches frequently.
 - Build: `make`; contract tests: `./tests/test_contracts.sh`.
+
+## Global-scope C++98 contracts
+
+Use project-defined types directly, for example `ServerConfig` rather than `ws::ServerConfig`. The `std::` qualifier is retained.

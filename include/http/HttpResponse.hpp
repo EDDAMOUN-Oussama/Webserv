@@ -7,11 +7,8 @@
 
 #include <string>
 #include "shared/HttpTypes.hpp"
-
-namespace ws {
 class HttpResponseWriter {
 public:
     static std::string serialize(const HttpResponse &response);
 };
-} // namespace ws
 #endif

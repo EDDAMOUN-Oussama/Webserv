@@ -1,6 +1,4 @@
 #include "core/EventLoop.hpp"
-
-namespace ws {
 bool EventLoop::add(int fd, short events)
 {
     if (fd < 0)
@@ -54,4 +52,3 @@ int EventLoop::wait(std::vector<struct pollfd> &ready, int timeoutMs)
     }
     return count;
 }
-} // namespace ws

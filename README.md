@@ -34,3 +34,7 @@ claims must be reviewed, understood, adapted and validated by the students.
 
 **Before submission:** replace OUSSAMA_LOGIN, REDOUANE_LOGIN, HASSAN_LOGIN with
 actual 42 intra logins; keep this README in English as required by the subject.
+
+## Project namespace convention
+
+This project does not declare custom or anonymous C++ namespaces. All project-defined types (for example, `ServerConfig`, `HttpRequest`, `CgiTask`, `RequestOutcome`) are in global scope. Keep `std::` for C++ standard library symbols.

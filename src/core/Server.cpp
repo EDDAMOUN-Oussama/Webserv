@@ -1,6 +1,4 @@
 #include "core/Server.hpp"
-
-namespace ws {
 Server::Server(const std::vector<ServerConfig> &configs)
     : configs_(configs) {}
 
@@ -22,4 +20,3 @@ void Server::run()
     //   4. launch Oussama's CgiTask asynchronously and register pipe FDs.
     //   5. close stale clients, manage timeouts and release resources.
 }
-} // namespace ws
