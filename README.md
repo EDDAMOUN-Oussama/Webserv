@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by OUSSAMA_LOGIN, REDOUANE_LOGIN, HASSAN_LOGIN.*
+*This project has been created as part of the 42 curriculum by haboucha, rmouafik, oeddamou.*
 
 # Webserv
 
@@ -32,5 +32,5 @@ AI assistance disclosure: AI was used to discuss the modular architecture, creat
 initial scaffold and document interface contracts. All implementation, tests and
 claims must be reviewed, understood, adapted and validated by the students.
 
-**Before submission:** replace OUSSAMA_LOGIN, REDOUANE_LOGIN, HASSAN_LOGIN with
+**Before submission:** replace haboucha, rmouafik, oeddamou. with
 actual 42 intra logins; keep this README in English as required by the subject.
