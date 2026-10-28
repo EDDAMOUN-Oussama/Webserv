@@ -15,14 +15,14 @@ int main(int argc, char **argv)
         return 1;
     }
     const std::string filename = (argc == 2) ? argv[1] : "config/default.conf";
-    ws::ConfigParser parser;
-    std::vector<ws::ServerConfig> servers;
+    ConfigParser parser;
+    std::vector<ServerConfig> servers;
     std::string error;
     if (!parser.parseFile(filename, servers, error)) {
         std::cerr << "Config error: " << error << std::endl;
         return 1;
     }
-    ws::Server server(servers);
+    Server server(servers);
     if (!server.initialize(error)) {
         std::cerr << "Server error: " << error << std::endl;
         return 1;

@@ -8,8 +8,6 @@
 
 #include <string>
 #include "shared/CgiTypes.hpp"
-
-namespace ws {
 class CgiManager {
 public:
     bool spawn(const CgiTask &task, CgiProcess &process, std::string &error);
@@ -17,5 +15,4 @@ public:
     void onStdoutReadable(CgiProcess &process);
     void cleanup(CgiProcess &process);
 };
-} // namespace ws
 #endif

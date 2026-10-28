@@ -11,8 +11,6 @@
 #include <string>
 #include <vector>
 
-namespace ws {
-
 struct LocationConfig {
     std::string path;                 // Example: "/images"; selected by Router.
     std::string root;                 // Root for requests routed here.
@@ -43,5 +41,4 @@ struct ServerConfig {
           maxBodySize(1048576) {}
 };
 
-} // namespace ws
 #endif

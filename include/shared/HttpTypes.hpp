@@ -9,8 +9,6 @@
 #include <string>
 #include <vector>
 
-namespace ws {
-
 struct HttpHeader {
     std::string name;
     std::string value;
@@ -48,5 +46,4 @@ enum ParseStatus {
     PARSE_INVALID    // Invalid/malformed request; create an HTTP error.
 };
 
-} // namespace ws
 #endif

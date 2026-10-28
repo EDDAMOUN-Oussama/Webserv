@@ -11,8 +11,6 @@
 #include <vector>
 #include <sys/types.h>
 
-namespace ws {
-
 struct CgiTask {
     std::string interpreter;          // Example: /usr/bin/python3.
     std::string scriptPath;           // Real validated path on disk.
@@ -35,5 +33,4 @@ struct CgiProcess {
           stdinClosed(false), stdoutClosed(false) {}
 };
 
-} // namespace ws
 #endif
