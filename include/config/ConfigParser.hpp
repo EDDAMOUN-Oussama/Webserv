@@ -9,13 +9,10 @@
 #include <string>
 #include <vector>
 #include "shared/ConfigTypes.hpp"
-
-namespace ws {
 class ConfigParser {
 public:
     bool parseFile(const std::string &filename,
                    std::vector<ServerConfig> &servers,
                    std::string &error) const;
 };
-} // namespace ws
 #endif

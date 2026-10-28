@@ -7,8 +7,6 @@
 
 #include <poll.h>
 #include <vector>
-
-namespace ws {
 class EventLoop {
 private:
     std::vector<struct pollfd> fds_;
@@ -19,5 +17,4 @@ public:
     // Exactly one poll call per iteration. Returns number ready, or -1.
     int wait(std::vector<struct pollfd> &ready, int timeoutMs);
 };
-} // namespace ws
 #endif

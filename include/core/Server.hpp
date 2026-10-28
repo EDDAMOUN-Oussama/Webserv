@@ -10,8 +10,6 @@
 #include <vector>
 #include "shared/ConfigTypes.hpp"
 #include "core/EventLoop.hpp"
-
-namespace ws {
 class Server {
 private:
     std::vector<ServerConfig> configs_;
@@ -21,5 +19,4 @@ public:
     bool initialize(std::string &error);
     void run();
 };
-} // namespace ws
 #endif

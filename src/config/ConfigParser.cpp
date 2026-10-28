@@ -1,7 +1,5 @@
 #include "config/ConfigParser.hpp"
 #include <fstream>
-
-namespace ws {
 bool ConfigParser::parseFile(const std::string &filename,
                              std::vector<ServerConfig> &servers,
                              std::string &error) const
@@ -18,4 +16,3 @@ bool ConfigParser::parseFile(const std::string &filename,
     error = "scaffold only: Oussama must implement ConfigParser::parseFile";
     return false;
 }
-} // namespace ws

@@ -8,13 +8,10 @@
 
 #include "shared/ConfigTypes.hpp"
 #include "shared/RequestOutcome.hpp"
-
-namespace ws {
 class HttpHandler {
 public:
     RequestOutcome handle(const HttpRequest &request,
                           const ServerConfig &server,
                           const LocationConfig *location) const;
 };
-} // namespace ws
 #endif

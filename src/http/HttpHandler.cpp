@@ -1,6 +1,4 @@
 #include "http/HttpHandler.hpp"
-
-namespace ws {
 RequestOutcome HttpHandler::handle(const HttpRequest &request,
                                    const ServerConfig &server,
                                    const LocationConfig *location) const
@@ -17,4 +15,3 @@ RequestOutcome HttpHandler::handle(const HttpRequest &request,
     result.response.body = "Not implemented (Webserv scaffold).\n";
     return result;
 }
-} // namespace ws

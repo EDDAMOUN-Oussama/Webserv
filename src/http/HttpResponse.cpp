@@ -1,9 +1,7 @@
 #include "http/HttpResponse.hpp"
 #include <cctype>
 #include <sstream>
-
-namespace {
-std::string lower(const std::string &s)
+static std::string lower(const std::string &s)
 {
     std::string copy = s;
     for (std::size_t i = 0; i < copy.size(); ++i)
@@ -11,7 +9,7 @@ std::string lower(const std::string &s)
     return copy;
 }
 
-const char *reasonFor(int status)
+static const char *reasonFor(int status)
 {
     switch (status) {
         case 200: return "OK";
@@ -31,9 +29,6 @@ const char *reasonFor(int status)
         default: return "Unknown";
     }
 }
-} // anonymous namespace
-
-namespace ws {
 std::string HttpResponseWriter::serialize(const HttpResponse &response)
 {
     // HASSAN: simple baseline for fixed-size responses. Extend for response
@@ -53,4 +48,3 @@ std::string HttpResponseWriter::serialize(const HttpResponse &response)
     out << "\r\n";
     return out.str() + response.body;
 }
-} // namespace ws
