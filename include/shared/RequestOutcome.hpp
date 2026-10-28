@@ -8,8 +8,6 @@
 #include "shared/HttpTypes.hpp"
 #include "shared/CgiTypes.hpp"
 
-namespace ws {
-
 enum OutcomeKind {
     OUTCOME_RESPONSE,
     OUTCOME_CGI
@@ -23,5 +21,4 @@ struct RequestOutcome {
     RequestOutcome() : kind(OUTCOME_RESPONSE) {}
 };
 
-} // namespace ws
 #endif

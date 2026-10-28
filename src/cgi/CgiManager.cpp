@@ -1,6 +1,4 @@
 #include "cgi/CgiManager.hpp"
-
-namespace ws {
 bool CgiManager::spawn(const CgiTask &task, CgiProcess &process,
                        std::string &error)
 {
@@ -30,4 +28,3 @@ void CgiManager::cleanup(CgiProcess &process)
     // OUSSAMA TODO: close registered descriptors, reap/terminate child safely.
     (void)process;
 }
-} // namespace ws

@@ -6,12 +6,9 @@
 // Output: pointer to best matching location (or NULL); config must stay alive.
 
 #include "shared/ConfigTypes.hpp"
-
-namespace ws {
 class Router {
 public:
     const LocationConfig *matchLocation(const ServerConfig &server,
                                         const std::string &urlPath) const;
 };
-} // namespace ws
 #endif

@@ -9,8 +9,6 @@
 #include <cstddef>
 #include <string>
 #include "shared/HttpTypes.hpp"
-
-namespace ws {
 class HttpParser {
 private:
     std::string buffer_;
@@ -21,5 +19,4 @@ public:
     const HttpRequest &getRequest() const;
     void reset();
 };
-} // namespace ws
 #endif

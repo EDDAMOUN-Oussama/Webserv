@@ -7,11 +7,8 @@
 // Regular disk files are exempt from poll readiness requirement in subject.
 
 #include <string>
-
-namespace ws {
 class FileService {
 public:
     bool readFile(const std::string &path, std::string &body) const;
 };
-} // namespace ws
 #endif

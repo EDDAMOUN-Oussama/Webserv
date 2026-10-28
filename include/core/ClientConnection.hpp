@@ -8,8 +8,6 @@
 #include <cstddef>
 #include <string>
 #include "http/HttpParser.hpp"
-
-namespace ws {
 enum ConnectionState {
     CLIENT_READING,
     CLIENT_PROCESSING,
@@ -30,5 +28,4 @@ public:
     // Redouane sets outputBuffer from Hassan's serialized response.
     void prepareResponse(const std::string &serialized);
 };
-} // namespace ws
 #endif

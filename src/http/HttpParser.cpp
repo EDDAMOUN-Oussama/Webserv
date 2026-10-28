@@ -1,6 +1,4 @@
 #include "http/HttpParser.hpp"
-
-namespace ws {
 HttpParser::HttpParser() {}
 
 ParseStatus HttpParser::feed(const char *data, std::size_t length,
@@ -27,4 +25,3 @@ void HttpParser::reset()
     buffer_.clear();
     request_ = HttpRequest();
 }
-} // namespace ws
