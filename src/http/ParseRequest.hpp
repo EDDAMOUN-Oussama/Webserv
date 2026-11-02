@@ -3,7 +3,8 @@
 
 #include <iostream>
 #include <string>
-
+#include <cctype>
+#include <vector>
 
 struct HttpRequestLine
 {
@@ -14,12 +15,17 @@ struct HttpRequestLine
     std::string Version;
 };
 
-struct ParseHeaders
+struct HttpHeader
 {
-    std::string host;
-    std::string content_type;
-    int content_length;
-    std::string connection;
+    std::string name;
+    std::string value;
+};
+
+struct HttpRequest
+{
+    HttpRequestLine requestLine;
+    std::vector<HttpHeader> headers;
+    std::string body;
 };
 
 
