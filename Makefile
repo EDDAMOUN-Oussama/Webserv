@@ -8,11 +8,11 @@ SRC = src/main.cpp \
       src/cgi/CgiManager.cpp \
       src/core/Server.cpp \
       src/core/EventLoop.cpp \
-      src/core/ClientConnection.cpp \
-      src/http/HttpParser.cpp \
-      src/http/HttpResponse.cpp \
-      src/http/HttpHandler.cpp \
-      src/http/FileService.cpp
+      src/core/ClientConnection.cpp 
+      #src/http/HttpParser.cpp \
+      #src/http/HttpResponse.cpp \
+      #src/http/HttpHandler.cpp \
+      #src/http/FileService.cpp
 
 OBJ = $(SRC:src/%.cpp=build/%.o)
 DEP = $(OBJ:.o=.d)
