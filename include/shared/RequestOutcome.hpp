@@ -1,24 +1,54 @@
-#ifndef WS_SHARED_REQUESTOUTCOME_HPP
-#define WS_SHARED_REQUESTOUTCOME_HPP
 
-// SHARED CONTRACT -- Hassan returns this to Redouane.
-// An HTTP request either has an immediate response or requires an async CGI task.
-// Oussama owns CGI execution; no one should block waiting for CGI here.
+#ifndef REQUESTOUTCOME_HPP
+#define REQUESTOUTCOME_HPP
 
 #include "shared/HttpTypes.hpp"
 #include "shared/CgiTypes.hpp"
 
-enum OutcomeKind {
+/*
+** SHARED CONTRACT: REQUEST OUTCOME
+**
+** OWNER: Hassan (HTTP Request Handling)
+**
+** HASSAN (HTTP):
+** - Creates a RequestOutcome after handling an HTTP request.
+** - Sets OUTCOME_RESPONSE for an immediate HTTP response.
+** - Sets OUTCOME_CGI when CGI execution is required.
+** - Fills HttpResponse or CgiTask according to the outcome.
+**
+** REDOUANE (CORE):
+** - Receives RequestOutcome from Hassan's HttpHandler.
+** - For OUTCOME_RESPONSE, queues HttpResponse for sending.
+** - For OUTCOME_CGI, coordinates asynchronous CGI execution.
+** - Registers CGI pipes in the single EventLoop.
+**
+** OUSSAMA (CGI):
+** - Receives CgiTask when the outcome is OUTCOME_CGI.
+** - Starts and manages CGI execution using CgiManager.
+** - Provides CGI output for HTTP response construction.
+**
+** IMPORTANT:
+** - CGI execution must not block the server.
+** - Never call a blocking wait for CGI completion.
+** - CGI pipe I/O must follow EventLoop readiness.
+** - Only the field matching kind contains meaningful output.
+** - Changes to this shared contract require team review.
+*/
+
+enum OutcomeKind
+{
     OUTCOME_RESPONSE,
     OUTCOME_CGI
 };
 
-struct RequestOutcome {
-    OutcomeKind kind;
-    HttpResponse response;
-    CgiTask cgiTask;
+class RequestOutcome
+{
+    public:
+        OutcomeKind kind;
+        HttpResponse response;
+        CgiTask cgiTask;
 
-    RequestOutcome() : kind(OUTCOME_RESPONSE) {}
+        RequestOutcome();
 };
 
 #endif

@@ -38,7 +38,7 @@ bool ConfigLexer::tokenize(const std::string &input, std::vector<ConfigToken> &t
     {
         const char c = input[i];
         if (c == '\0')
-            return (lexerError(error, line, "NULL character is not allowed"));
+            return (lexerError(error, line, "NUL character is not allowed"));
         if (c == '\n')
         {
             ++line;
@@ -51,18 +51,17 @@ bool ConfigLexer::tokenize(const std::string &input, std::vector<ConfigToken> &t
             while (i < input.size() && input[i] != '\n')
             {
                 if (input[i] == '\0')
-                    return (lexerError(error, line, "NULL character is not allowed"));
+                    return (lexerError(error, line, "NUL character is not allowed"));
                 ++i;
             }
         }
         else if (isDelimiter(c))
         {
-            ConfigTokenType type = CFG_SEMICOLON;
-
+            ConfigTokenType type = SEMICOLON;
             if (c == '{')
-                type = CFG_OPEN_BRACE;
+                type = OPEN_BRACE;
             else if (c == '}')
-                type = CFG_CLOSE_BRACE;
+                type = CLOSE_BRACE;
             result.push_back(ConfigToken(type, std::string(1, c), line));
             ++i;
         }
@@ -77,10 +76,9 @@ bool ConfigLexer::tokenize(const std::string &input, std::vector<ConfigToken> &t
                 const char ch = input[i];
 
                 if (ch == '\0')
-                    return (lexerError(error, line, "NULL character is not allowed"));
+                    return (lexerError(error, line, "NUL character is not allowed"));
                 if (quote == '\0' && (isConfigSpace(ch) || ch == '#' || isDelimiter(ch)))
                     break;
-
                 if (ch == '\'' || ch == '"')
                 {
                     if (quote == '\0')
@@ -101,12 +99,9 @@ bool ConfigLexer::tokenize(const std::string &input, std::vector<ConfigToken> &t
                 {
                     if (i + 1 >= input.size() || input[i + 1] == '\n')
                         return (lexerError(error, line, "unfinished escape sequence"));
-
                     const char next = input[i + 1];
-
                     if (next == '\0')
-                        return (lexerError(error, line, "NULL character is not allowed"));
-
+                        return (lexerError(error, line, "NUL character is not allowed"));
                     if (isEscapable(next))
                     {
                         value += next;
@@ -126,7 +121,7 @@ bool ConfigLexer::tokenize(const std::string &input, std::vector<ConfigToken> &t
             }
             if (quote != '\0')
                 return (lexerError(error, tokenLine, "unclosed quoted value"));
-            result.push_back(ConfigToken(CFG_WORD, value, tokenLine));
+            result.push_back(ConfigToken(WORD, value, tokenLine));
         }
     }
     tokens.swap(result);

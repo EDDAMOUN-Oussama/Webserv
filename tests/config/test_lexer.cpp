@@ -5,37 +5,60 @@
 
 int main()
 {
-    const std::string config =
-        "server {\n"
-        " listen 127.0.0.1:8080; # server\n"
-        " location /cgi {\n"
-        "   cgi .py '/usr/bin/python3';\n"
-        " }\n"
-        "}\n";
-
     ConfigLexer lexer;
     std::vector<ConfigToken> tokens;
     std::string error;
 
-    assert(lexer.tokenize(config, tokens, error));
-    assert(error.empty());
+    // Test 1: Basic configuration
+    assert(lexer.tokenize(
+        "server { listen 8080; }", tokens, error
+    ));
 
-    assert(tokens.size() == 14);
-
+    assert(tokens.size() == 6);
     assert(tokens[0].getValue() == "server");
-    assert(tokens[1].getType() == CFG_OPEN_BRACE);
-    assert(tokens[3].getValue() == "127.0.0.1:8080");
-    assert(tokens[3].getLine() == 2);
-    assert(tokens[9].getValue() == ".py");
-    assert(tokens[13].getType() == CFG_CLOSE_BRACE);
+    assert(tokens[1].getType() == OPEN_BRACE);
+    assert(tokens[2].getValue() == "listen");
+    assert(tokens[3].getValue() == "8080");
+    assert(tokens[4].getType() == SEMICOLON);
+    assert(tokens[5].getType() == CLOSE_BRACE);
 
+    // Test 2: Quoted string
+    assert(lexer.tokenize(
+        "root \"/home/my website\";", tokens, error
+    ));
+
+    assert(tokens.size() == 3);
+    assert(tokens[1].getValue() == "/home/my website");
+
+    // Test 3: Comments and line tracking
+    assert(lexer.tokenize(
+        "# comment\nlisten 8080;", tokens, error
+    ));
+
+    assert(tokens.size() == 3);
+    assert(tokens[0].getLine() == 2);
+
+    // Test 4: Escaped space
+    assert(lexer.tokenize(
+        "root my\\ website;", tokens, error
+    ));
+
+    assert(tokens[1].getValue() == "my website");
+
+    // Test 5: Unclosed quote
     assert(!lexer.tokenize(
-        "root \"hello world\";", tokens, error
+        "root \"unfinished;", tokens, error
     ));
 
     assert(!error.empty());
     assert(tokens.empty());
 
-    std::cout << "ConfigLexer tests: OK\n";
+    // Test 6: Empty input is valid for Lexer
+    assert(lexer.tokenize("", tokens, error));
+    assert(tokens.empty());
+
+    std::cout << "All ConfigLexer tests passed!"
+              << std::endl;
+
     return 0;
 }

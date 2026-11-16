@@ -1,6 +1,6 @@
 
-#ifndef CONFIG_LEXER_HPP
-#define CONFIG_LEXER_HPP
+#ifndef CONFIGLEXER_HPP
+#define CONFIGLEXER_HPP
 
 #include <cstddef>
 #include <string>
@@ -8,10 +8,10 @@
 
 enum ConfigTokenType
 {
-    CFG_WORD,
-    CFG_OPEN_BRACE,
-    CFG_CLOSE_BRACE,
-    CFG_SEMICOLON
+    WORD,
+    OPEN_BRACE,
+    CLOSE_BRACE,
+    SEMICOLON
 };
 
 class ConfigToken
