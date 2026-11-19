@@ -313,28 +313,24 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
 
     unsigned long Length=0;
     int result = ParseRequestline(req,request.requestLine,pos);
-    std::cout << "Requestline: " << result << std::endl;
     if(result == 0)
         return 0;
     if(result == -1)
         return 400;
 
     result = ParseHeaders(req,request,pos);
-    std::cout << "Headers: " << result << std::endl;
     if(result == 0)
         return 0;
     if(result == -1)
         return 400;
 
     int  ErrType = ValidateHeaders(request,Length);
-    std::cout << "ValidateHeaders: " << result << std::endl;
     if( ErrType != 1)
         return ErrType;
    
     if(request.chunked == false)
     {
         int body = ParseBody(req,request,pos,Length);
-        std::cout << "ParseBody: " << result << std::endl;
         if(body == 0)
             return 0;
         if(body == -1)
