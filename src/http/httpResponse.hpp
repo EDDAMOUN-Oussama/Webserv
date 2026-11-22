@@ -8,9 +8,11 @@
 #include <stdlib.h>
 #include <string>
 #include <errno.h>
+#include <fcntl.h>
 #include <dirent.h>
 #include "httpRequest.hpp"
 
+#define IS_DIRECTORY -1
 
 struct Httpresponse
 {

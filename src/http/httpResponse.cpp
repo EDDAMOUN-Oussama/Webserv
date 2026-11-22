@@ -147,7 +147,11 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
     std::string physicalPath = "";
 
     if(requestpath.path.compare(0,location.size(), location) != 0)
+    {
+        std::cout << "location: " << location << std::endl;
         return "";
+
+    }
 
     if(location != "/" && requestpath.path.size() > location.size())
     {
@@ -161,6 +165,7 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
     else
         physicalPath = root + partExtra;
 
+    std::cout << "PhysicalPath: " << physicalPath << std::endl;
     return physicalPath;
 }
 
@@ -251,6 +256,18 @@ std::string GetContentType(const std::string &physicalPath)
         return "image/jpeg";
     else if(extension == ".png")
         return "image/png";
+    else if(extension == ".txt")
+    return "text/plain";
+    else if(extension == ".jpeg")
+        return "image/jpeg";
+    else if(extension == ".gif")
+        return "image/gif";
+    else if(extension == ".ico")
+        return "image/x-icon";
+    else if(extension == ".json")
+        return "application/json";
+    else if(extension == ".pdf")
+        return "application/pdf";
     else
         return "application/octet-stream";
 }
@@ -270,7 +287,7 @@ int CheckFile(std::string &physicalPath)
         return 500;
     }
     if(S_ISDIR(fileinfo.st_mode))
-        return 301;
+        return (IS_DIRECTORY);
     if(!S_ISREG(fileinfo.st_mode))
         return 403;
     if(access(physicalPath.c_str(), R_OK) != 0)
@@ -279,30 +296,118 @@ int CheckFile(std::string &physicalPath)
     return 200;
 }
 
-bool ReadFile(const std::string &physicalPath ,std ::string &body)
+int ReadFile(const std::string &physicalPath ,std ::string &body)
 {
     
-    std::ifstream file(physicalPath.c_str(), std::ios::binary);
-        
-    if(!file.is_open())
-        return false;
+    int fd = open(physicalPath.c_str(), O_RDONLY | O_NOFOLLOW);
 
-    std::ostringstream buffer;
-    buffer << file.rdbuf();
-    if(file.bad())
+    if (fd == -1)
     {
-        file.close();
-        return false;
+        if (errno == ELOOP || errno == EACCES || errno == EISDIR)
+            return 403;
+        if (errno == ENOENT || errno == ENOTDIR)
+            return 404;
+        return 500;
     }
-    body = buffer.str();
 
-    file.close();
+    char buffer[4096];
+    ssize_t bytesRead;
 
-    return true;
+    body.clear();
+
+    while((bytesRead = read(fd,buffer,sizeof(buffer)))> 0)
+        body.append(buffer,bytesRead);
+
+    close(fd);
+
+    if(bytesRead < 0)
+        return 500;
+
+    return 200;
 
 }
 
-std::string GenerateAutoindex(const std::string &physicalPath)
+bool NoSymlinkInPath(const std::string &root, const std::string &path)
+{
+    size_t i = root.size();
+
+    while(i < path.size())
+    {
+        i = path.find('/', i + 1);
+        if(i == std::string::npos)
+            i = path.size();
+
+        std::string prefix = path.substr(0, i);
+        int fd = open(prefix.c_str(), O_RDONLY | O_NOFOLLOW);
+        if(fd == -1)
+        {
+            if(errno == ELOOP)
+                return false;
+        }
+        else
+            close(fd);
+    }
+    return true;
+}
+
+
+std::string HtmlEscape(const std::string &str)
+{
+    std::string result;
+
+    for (size_t i = 0; i < str.size(); i++)
+    {
+        switch (str[i])
+        {
+            case '&':
+                result += "&amp;";
+                break;
+            case '<':
+                result += "&lt;";
+                break;
+            case '>':
+                result += "&gt;";
+                break;
+            case '"':
+                result += "&quot;";
+                break;
+            case '\'':
+                result += "&#39;";
+                break;
+            default:
+                result += str[i];
+        }
+    }
+    return result;
+}
+std::string UrlEncode(const std::string &name)
+{
+    std::string result;
+    const char *hex = "0123456789ABCDEF";
+
+    for (size_t i = 0; i < name.size(); i++)
+    {
+        unsigned char c = name[i];
+
+        if ((c >= 'A' && c <= 'Z')
+            || (c >= 'a' && c <= 'z')
+            || (c >= '0' && c <= '9')
+            || c == '-' || c == '_' || c == '.' || c == '~')
+        {
+            result += c;
+        }
+        else
+        {
+            result += '%';
+            result += hex[c / 16];
+            result += hex[c % 16];
+        }
+    }
+
+    return result;
+}
+
+std::string GenerateAutoindex(const std::string &physicalPath,const std::string &displayPath)
 {
     DIR *dir = opendir(physicalPath.c_str());
 
@@ -312,9 +417,9 @@ std::string GenerateAutoindex(const std::string &physicalPath)
     std::ostringstream html;
 
     html << "<html>\n";
-    html << "<head><title>Index of " << physicalPath <<"</title></head>";
+    html << "<head><title>Index of " << displayPath <<"</title></head>";
     html << "<body>\n";
-    html << "<h1>Index of " << physicalPath << "</h1>\n";
+    html << "<h1>Index of " << displayPath << "</h1>\n";
     html << "<ul>\n";
 
     struct dirent *entry;
@@ -325,9 +430,10 @@ std::string GenerateAutoindex(const std::string &physicalPath)
 
         if(name == "." || name == "..")
             continue;
-
-        html << "<li><a href=\"" << name << "\">";
-        html << name;
+        std::string safeName = HtmlEscape(name);
+        std::string encodeName = UrlEncode(name);
+        html << "<li><a href=\"" << encodeName << "\">";
+        html << safeName;
         html <<"</a></li>\n";
     }
 
@@ -340,12 +446,62 @@ std::string GenerateAutoindex(const std::string &physicalPath)
     return html.str();
 
 }
-
-Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpRequestLine & request, bool autoindex) 
+int HexValue(char c)
 {
-    Httpresponse GetResponse;
+    if (c >= '0' && c <= '9')
+        return c - '0';
+
+    if (c >= 'A' && c <= 'F')
+        return c - 'A' + 10;
+
+    if (c >= 'a' && c <= 'f')
+        return c - 'a' + 10;
+
+    return -1;
+}
+
+bool UrlDecode(const std::string &path, std::string &decoded)
+{
+    decoded.clear();
+    for(size_t i  = 0; i < path.size();i++)
+    {
+        if(path[i] != '%')
+            decoded += path[i];
+        else
+        {
+            if(i + 2 >= path.size())
+                return false;
+            int high = HexValue(path[i+1]);
+            int low = HexValue(path[i+2]);
+
+            if(high == -1 || low == -1)
+                return false;
+
+            char c = static_cast<char>(high * 16 + low);
+            if(c == '\0')
+                return false;
+
+            decoded += c;
+            i+=2;
+                
+
+        }
+    }
+    return true;
+}
+
+Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpRequestLine &request, bool autoindex) 
+{
+    Httpresponse response;
     std::string body;
-    bool isDirectory = false;
+    
+
+    std::string decodedPath;
+    if(!UrlDecode(request.path,decodedPath))
+        return BuildErrorResponse(400);
+
+    request.path = decodedPath;
+
     std::string physicalPath = GetFilePath(root,location,request);
 
     if(physicalPath.empty())
@@ -354,56 +510,170 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
     if(!SecureFilePath(root, physicalPath))
         return BuildErrorResponse(403);
 
+    if(!NoSymlinkInPath(root,physicalPath))
+        return BuildErrorResponse(403);
+
     int status = CheckFile(physicalPath);
-    if(status == 301)
+    
+    if(status == IS_DIRECTORY)
     {   
-        isDirectory = true;
-        if(physicalPath[physicalPath.size() - 1] != '/')
-            physicalPath += "/";
-        physicalPath += "index.html";
-        if(!SecureFilePath(root, physicalPath))
+        if(request.path.empty() || request.path[request.path.size() - 1] != '/')
+        {
+
+            response.version = "HTTP/1.1";
+            response.statusCode = 301;
+            response.reasonPhrase = reasonPhrase(301);
+
+            std::string newLocation = request.path + "/";
+
+            if(!request.Query.empty())
+                newLocation += "?" + request.Query;
+
+            AddHeader(response, "Location", newLocation);
+            SetBody(response, "");
+            SetContentLength(response);
+
+            return response;
+
+        }
+        std::string directoryPath = physicalPath;
+        if(directoryPath[directoryPath.size() - 1] != '/')
+            directoryPath += "/";
+
+        std::string indexPath = directoryPath + "index.html";
+
+        if(!SecureFilePath(root, indexPath) || !NoSymlinkInPath(root, indexPath))
             return BuildErrorResponse(403);
 
-        status = CheckFile(physicalPath);
-    }
-    if( status != 200)
-    {
-        if(isDirectory && status == 404 && autoindex == true)
+        status = CheckFile(indexPath);
+
+        if(status == 200)
+            physicalPath = indexPath;
+        else if(status == 404)
         {
-                std::string directoryPath = physicalPath.substr(0,physicalPath.find_last_of('/'));
-    
-                body = GenerateAutoindex(directoryPath);
-                if(body.empty())
-                    return BuildErrorResponse(403);
-    
-                Httpresponse response;
-    
-                response.version ="HTTP/1.1";
-                response.statusCode =200;
-                response.reasonPhrase = reasonPhrase(200);
-    
-                SetBody(response, body);
-                AddHeader(response, "Content-Type", "text/html");
-                SetContentLength(response);
-    
-                return response;
+            if(!autoindex)
+                return BuildErrorResponse(403);
+        
+            body = GenerateAutoindex(directoryPath, request.path);
+            if(body.empty())
+                return BuildErrorResponse(403);
+        
+                    
+            response.version ="HTTP/1.1";
+            response.statusCode =200;
+            response.reasonPhrase = reasonPhrase(200);
+        
+            SetBody(response, body);
+            AddHeader(response, "Content-Type", "text/html");
+            SetContentLength(response);
+        
+            return response;
         }
-        return BuildErrorResponse(status);
+        else if (status == IS_DIRECTORY)
+            return BuildErrorResponse(403);
+        else
+            return BuildErrorResponse(status);
     }
+    else if(status != 200)
+        return BuildErrorResponse(status);
 
-    if(!ReadFile(physicalPath,body))
-        return BuildErrorResponse(500);
+    int statusReadFile = ReadFile(physicalPath,body);
+    if(statusReadFile != 200)
+        return BuildErrorResponse(statusReadFile);
 
-    std::string ContentType = GetContentType(physicalPath);
+    response.version = "HTTP/1.1";
+    response.statusCode = 200;
+    response.reasonPhrase = reasonPhrase(200);
 
-    GetResponse.version = "HTTP/1.1";
-    GetResponse.statusCode = 200;
-    GetResponse.reasonPhrase = reasonPhrase(200);
-
-    SetBody(GetResponse, body);
-    AddHeader(GetResponse,"Content-Type", ContentType);
-    SetContentLength(GetResponse);
+    SetBody(response, body);
+    AddHeader(response,"Content-Type", GetContentType(physicalPath));
+    SetContentLength(response);
     
-    return GetResponse;
+    return response;
 
+}
+
+
+int CheckUploadDirectory(std::string &parentPath)
+{
+    struct stat Directoryinfo;
+
+    if(stat(parentPath.c_str(), &Directoryinfo)!= 0)
+    {
+        if(errno == ENOENT)
+            return 404;
+        return 403;
+    }
+    if(!S_ISDIR(Directoryinfo.st_mode))
+        return 403;
+
+    if(!access(parentPath.c_str(), W_OK) != 0)
+        return 403;
+
+    return 200;
+}                                                                                               
+
+
+int CreateUploadFile(std::string &filePath, int &fd)
+{
+    int filed = open(filePath.c_str() | O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW,0644)
+    if(filed == -1)
+    {
+        if(errno == EEXIST)
+            return 409;
+        if(errno == EACCES || errno == ELOOP)
+            return 403;
+        if(errno == ENOENT)
+            return 404;
+        else
+            return 500;
+    }
+    
+    fd = filed;
+    return 201;
+}
+
+int WriteUploadFile(int &fd, std::string &body)
+{
+    size_t pos = 0;
+    ssize_t bytes;
+    while(pos < body.size())
+    {
+        bytes = write(fd,body.c_str() + pos, body.size() - pos);
+        if(bytes == -1)
+        {
+            if(errno == EINTR)
+                continue;
+            else
+                return -1;
+        }
+        if(bytes == 0)
+            return -1;
+
+        pos += bytes;
+    }
+    return 1;
+}
+
+int CloseUploadFile(int &fd)
+{
+    
+    if(fd == -1)
+        return -1;
+    int res = close(fd);
+
+    if(res == -1)
+        return -1;
+
+    fd = -1;
+
+    return 1;
+}
+
+httpResponse BuildPostResponse(HttpRequestLine &request, std::string &upload_store)
+{
+    if(request.Method != "POST")
+        return BuildErrorResponse(405);
+
+    
 }

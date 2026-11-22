@@ -300,6 +300,8 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
     return 1;
 }
 
+
+
 int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &pos)
 {
     request = HttpRequest();
@@ -317,6 +319,9 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
         return 0;
     if(result == -1)
         return 400;
+
+
+   
 
     result = ParseHeaders(req,request,pos);
     if(result == 0)
