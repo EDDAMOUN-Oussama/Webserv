@@ -1,18 +1,35 @@
-#ifndef WS_CGI_CGIMANAGER_HPP
-#define WS_CGI_CGIMANAGER_HPP
-
-// OUSSAMA owns process spawning and CGI output parsing.
-// Redouane invokes spawn(), then registers returned pipe FDs in his EventLoop.
-// Read/write callbacks must be invoked ONLY on poll-reported readiness.
-// Hassan will convert CGI headers/body into a final HTTP response.
+#ifndef CGIMANAGER_HPP
+#define CGIMANAGER_HPP
 
 #include <string>
+#include <cerrno>
+#include <cstring>
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <vector>
 #include "shared/CgiTypes.hpp"
-class CgiManager {
-public:
-    bool spawn(const CgiTask &task, CgiProcess &process, std::string &error);
-    void onStdinWritable(CgiProcess &process, const CgiTask &task);
-    void onStdoutReadable(CgiProcess &process);
-    void cleanup(CgiProcess &process);
+
+class CgiManager
+{
+    private:
+        static bool setNonBlocking(int fd);
+        static bool setCloseOnExec(int fd);
+        static void closeFd(int &fd);
+
+    public:
+        bool spawn(const CgiTask &task, CgiProcess &process, std::string &error);
+
+        void onStdinWritable(CgiProcess &process, const CgiTask &task);
+
+        void onStdoutReadable(CgiProcess &process);
+
+        bool tryReap(CgiProcess &process, int &status);
+
+        bool signalChild(CgiProcess &process, int signalNumber);
+
+        void cleanup(CgiProcess &process);
 };
+
 #endif
