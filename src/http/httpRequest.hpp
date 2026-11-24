@@ -38,7 +38,6 @@ struct HttpRequest
 
     HttpRequest() : chunked(false) {}
 };
-
 // // 0 = incomplet, 1 = OK, >= 400 = code d'erreur HTTP
 // int ParseRequest(std::string &req, HttpRequest &request, size_t &pos);
 
