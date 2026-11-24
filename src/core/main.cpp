@@ -12,19 +12,24 @@
 #include <signal.h>
 #include <ctime>
 
+bool isListner(int fd, const std::vector<int>& listners) {
+    for (size_t i = 0; i < listners.size(); i++)
+        if (fd == listners[i])
+            return true;
+    return false;
+}
+
 static void setNonBlocking(int fd)
 {
     fcntl(fd, F_SETFL, O_NONBLOCK);
 }
 
-int main()
-{
-    signal(SIGPIPE, SIG_IGN);
+static int createListner(int port) {
     int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (socket_fd == -1)
     {
         perror("socket!");
-        return 1;
+        return -1;
     }
 
     int enabled = 1;
@@ -33,34 +38,54 @@ int main()
     {
         perror("setsockopt!");
         close(socket_fd);
-        return 1;
+        return -1;
     }
 
-    const int PORT = 8080;
     struct sockaddr_in address = {};
     address.sin_family = AF_INET;
     address.sin_addr.s_addr = htonl(INADDR_ANY);
-    address.sin_port = htons(PORT);
+    address.sin_port = htons(port);
 
     if (bind(socket_fd, (sockaddr *)&address, sizeof(address)) < 0)
     {
         perror("bind!");
         close(socket_fd);
-        return 1;
+        return -1;
     }
     if (listen(socket_fd, SOMAXCONN) < 0)
     {
         perror("listen!");
         close(socket_fd);
-        return 1;
+        return -1;
     }
-    printf("server listening on port %d...\n", PORT);
+    setNonBlocking(socket_fd);
+    printf("server listening on port %d...\n", port);
+    return socket_fd;
+}
+
+int main()
+{
+    signal(SIGPIPE, SIG_IGN);
+    std::vector<int> ports;
+    std::vector<int> listners;
+    ports.push_back(8080);
+    ports.push_back(8081);
+    ports.push_back(9000);
     std::vector<pollfd> fds;
     pollfd p;
-    p.fd = socket_fd;
-    p.events = POLLIN;
-    p.revents = 0;
-    fds.push_back(p);
+    for (size_t k = 0; k < ports.size(); k++)
+    {
+        int fd = createListner(ports[k]);
+        if (fd < 0) {
+            perror("create listner!");
+            return 1;
+        }
+        listners.push_back(fd);
+        p.fd = fd;
+        p.events = POLLIN;
+        p.revents = 0;
+        fds.push_back(p);
+    }
     std::map<int, std::string> inbuf;
     std::map<int, std::string> outbuf;
     std::map<int, size_t> sent;
@@ -77,9 +102,9 @@ int main()
         {
             if (fds[i].revents == 0)
                 continue;
-            else if (fds[i].fd == socket_fd)
+            else if (isListner(fds[i].fd, listners))
             {
-                int client_fd = accept(socket_fd, NULL, NULL);
+                int client_fd = accept(fds[i].fd, NULL, NULL);
                 if (client_fd < 0)
                 {
                     perror("accept!");
@@ -174,8 +199,8 @@ int main()
                 }
             }
         }
-        time_t now= time(NULL);
-        for (size_t j = fds.size() - 1; j >= 1; j--)
+        time_t now = time(NULL);
+        for (size_t j = fds.size(); j-- > listners.size(); )
         {
             if (now - lastActivity[fds[j].fd] > 10)
             {
@@ -190,6 +215,7 @@ int main()
         }
         
     }
-    close(socket_fd);
+    for (size_t l = 0; l < listners.size(); l++)
+        close(listners[l]);
     return 0;
 }
