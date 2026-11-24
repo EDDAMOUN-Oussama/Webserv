@@ -7,7 +7,7 @@
 
 #include <cstddef>
 #include <string>
-#include "http/HttpParser.hpp"
+// #include "http/HttpParser.hpp"
 enum ConnectionState {
     CLIENT_READING,
     CLIENT_PROCESSING,
@@ -20,7 +20,7 @@ class ClientConnection {
 public:
     int fd;
     ConnectionState state;
-    HttpParser parser;
+    // HttpParser parser;
     std::string outputBuffer;
     std::size_t sentBytes;
 

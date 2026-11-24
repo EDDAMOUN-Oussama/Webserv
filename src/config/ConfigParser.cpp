@@ -1,18 +1,47 @@
 #include "config/ConfigParser.hpp"
+#include "config/ConfigLexer.hpp"
+#include "config/ConfigSyntaxParser.hpp"
+#include <exception>
 #include <fstream>
-bool ConfigParser::parseFile(const std::string &filename,
-                             std::vector<ServerConfig> &servers,
-                             std::string &error) const
+#include <new>
+#include <sstream>
+
+bool ConfigParser::parseFile(const std::string &filename, std::vector<ServerConfig> &servers, std::string &error) const
 {
-    // OUSSAMA TODO: tokenize and parse server/location directives, validate all,
-    // resolve defaults, then populate 'servers' only after successful validation.
-    // Users: Redouane calls this before opening sockets; Hassan reads its output.
     servers.clear();
-    std::ifstream input(filename.c_str());
-    if (!input.is_open()) {
-        error = "cannot open configuration file: " + filename;
-        return false;
+    error.clear();
+    try
+    {
+        std::ifstream input(filename.c_str());
+        if (!input)
+        {
+            error = "cannot open configuration file: " + filename;
+            return (false);
+        }
+        std::ostringstream buffer;
+        buffer << input.rdbuf();
+        if (input.bad() || buffer.bad())
+        {
+            error = "cannot read configuration file: " + filename;
+            return (false);
+        }
+        ConfigLexer lexer;
+        std::vector<ConfigToken> tokens;
+        if (!lexer.tokenize(buffer.str(), tokens, error))
+            return (false);
+        ConfigSyntaxParser parser(tokens);
+        return (parser.parse(servers, error));
     }
-    error = "scaffold only: Oussama must implement ConfigParser::parseFile";
-    return false;
+    catch (const std::bad_alloc &)
+    {
+        servers.clear();
+        error = "not enough memory to parse configuration";
+        return (false);
+    }
+    catch (const std::exception &e)
+    {
+        servers.clear();
+        error = std::string("configuration parsing failed: ") + e.what();
+        return (false);
+    }
 }

@@ -1,49 +1,85 @@
-#ifndef WS_SHARED_HTTPTYPES_HPP
-#define WS_SHARED_HTTPTYPES_HPP
 
-// SHARED CONTRACT -- HTTP owner: Hassan.
-// Redouane passes received bytes to HttpParser and sends serialized responses.
-// Oussama reads HttpRequest fields to construct the CGI environment.
-// Body is std::string (binary-safe: always use .size(), never strlen()).
+#ifndef HTTPTYPES_HPP
+#define HTTPTYPES_HPP
 
 #include <string>
 #include <vector>
 
-struct HttpHeader {
-    std::string name;
-    std::string value;
+/*
+** SHARED CONTRACT: HTTP
+**
+** OWNER: Hassan (HTTP Request/Response Handling)
+**
+** HASSAN (HTTP):
+** - Parses HTTP requests and validates their syntax.
+** - Constructs HttpRequest objects.
+** - Handles GET, POST and DELETE methods.
+** - Creates HttpResponse objects.
+** - Decodes chunked request bodies.
+** - Serializes HTTP responses.
+**
+** REDOUANE (CORE):
+** - Receives bytes from connected clients.
+** - Passes received bytes to HttpParser.
+** - Monitors client sockets using the EventLoop.
+** - Sends serialized HttpResponse data to clients.
+** - Manages client connection persistence.
+**
+** OUSSAMA (CONFIG + CGI):
+** - Reads HttpRequest data to prepare CGI execution.
+** - Uses method, query, headers and body.
+** - Constructs the CGI environment variables.
+** - Passes the decoded request body to CGI stdin.
+**
+** IMPORTANT:111
+** - The body is stored in std::string.
+** - HTTP bodies may contain binary data.
+** - Always use body.size(), never strlen().
+** - A request may arrive in multiple recv() calls.
+** - Do not modify shared fields without team review.
+*/
+
+class HttpHeader
+{
+    public:
+        std::string name;
+        std::string value;
 };
 
 typedef std::vector<HttpHeader> HeaderList;
 
-struct HttpRequest {
-    std::string method;               // GET, POST, DELETE.
-    std::string target;               // Original request-target; do not discard query.
-    std::string path;                 // Normalized URL path (validated by Hassan).
-    std::string query;                // Bytes after '?' in request-target.
-    std::string version;              // Example: HTTP/1.1.
-    HeaderList headers;
-    std::string body;                 // Decoded request body (including unchunking).
-    bool keepAlive;
+class HttpRequest
+{
+    public:
+        std::string method;
+        std::string target;
+        std::string path;
+        std::string query;
+        std::string version;
+        HeaderList headers;
+        std::string body;
+        bool keepAlive;
 
-    HttpRequest() : keepAlive(false) {}
+        HttpRequest();
 };
 
-struct HttpResponse {
-    std::string version;
-    int statusCode;
-    HeaderList headers;
-    std::string body;
-    bool closeConnection;
+class HttpResponse
+{
+    public:
+        std::string version;
+        int statusCode;
+        HeaderList headers;
+        std::string body;
+        bool closeConnection;
 
-    HttpResponse()
-        : version("HTTP/1.1"), statusCode(200), closeConnection(true) {}
+        HttpResponse();
 };
 
-enum ParseStatus {
-    PARSE_NEED_MORE, // Need more bytes; Redouane keeps reading when ready.
-    PARSE_COMPLETE,  // Hassan's parser finished exactly one request.
-    PARSE_INVALID    // Invalid/malformed request; create an HTTP error.
+enum ParseStatus
+{
+    PARSE_NEED_MORE,
+    PARSE_COMPLETE,
+    PARSE_INVALID
 };
 
 #endif
