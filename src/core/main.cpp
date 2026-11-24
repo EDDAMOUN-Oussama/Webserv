@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <map>
 #include <signal.h>
+#include <ctime>
 
 static void setNonBlocking(int fd)
 {
@@ -63,6 +64,7 @@ int main()
     std::map<int, std::string> inbuf;
     std::map<int, std::string> outbuf;
     std::map<int, size_t> sent;
+    std::map<int, time_t> lastActivity;
     while (true)
     {
         int ready = poll(&fds[0], fds.size(), -1);
