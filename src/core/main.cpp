@@ -67,7 +67,7 @@ int main()
     std::map<int, time_t> lastActivity;
     while (true)
     {
-        int ready = poll(&fds[0], fds.size(), -1);
+        int ready = poll(&fds[0], fds.size(), 1000);
         if (ready < 0)
         {
             perror("poll!");
@@ -86,6 +86,7 @@ int main()
                     continue;
                 }
                 printf("client connected!, fd = %d\n", client_fd);
+                lastActivity[client_fd] = time(NULL);
                 setNonBlocking(client_fd);
                 pollfd np;
                 np.fd = client_fd;
@@ -100,6 +101,7 @@ int main()
                     outbuf.erase(fds[i].fd);
                     sent.erase(fds[i].fd);
                     inbuf.erase(fds[i].fd);
+                    lastActivity.erase(fds[i].fd);
                     close(fds[i].fd);
                     fds.erase(fds.begin() + i);
                     i--;
@@ -110,9 +112,8 @@ int main()
                     ssize_t n = recv(fds[i].fd, buf, sizeof(buf), 0);
                     if (n > 0)
                     {
-                        // send(fds[i].fd, "hello from server", 17, 0);
-                        // write(1, buf, n);
                         inbuf[fds[i].fd].append(buf, n);
+                        lastActivity[fds[i].fd] = time(NULL);
                         if (inbuf[fds[i].fd].find("\r\n\r\n") != std::string::npos)
                         {
                             std::string body(5 * 1024 * 1024, 'a');
@@ -136,6 +137,7 @@ int main()
                         printf("client fd=%d is disconnected\n", fds[i].fd);
                         inbuf.erase(fds[i].fd);
                         close(fds[i].fd);
+                        lastActivity.erase(fds[i].fd);
                         fds.erase(fds.begin() + i);
                         i--;
                     }
@@ -149,18 +151,21 @@ int main()
                         outbuf.erase(fds[i].fd);
                         sent.erase(fds[i].fd);
                         inbuf.erase(fds[i].fd);
+                        lastActivity.erase(fds[i].fd);
                         close(fds[i].fd);
                         fds.erase(fds.begin() + i);
                         i--;
                     }
                     else
                     {
+                        lastActivity[fds[i].fd] = time(NULL);
                         sent[fds[i].fd] += n;
                         if (sent[fds[i].fd] == outbuf[fds[i].fd].size())
                         {
                             outbuf.erase(fds[i].fd);
                             sent.erase(fds[i].fd);
                             inbuf.erase(fds[i].fd);
+                            lastActivity.erase(fds[i].fd);
                             close(fds[i].fd);
                             fds.erase(fds.begin() + i);
                             i--;
@@ -169,6 +174,21 @@ int main()
                 }
             }
         }
+        time_t now= time(NULL);
+        for (size_t j = fds.size() - 1; j >= 1; j--)
+        {
+            if (now - lastActivity[fds[j].fd] > 10)
+            {
+                printf("client fd=%d timed out\n", fds[j].fd);
+                inbuf.erase(fds[j].fd);
+                outbuf.erase(fds[j].fd);
+                sent.erase(fds[j].fd);
+                lastActivity.erase(fds[j].fd);
+                close(fds[j].fd);
+                fds.erase(fds.begin() + j);
+            }
+        }
+        
     }
     close(socket_fd);
     return 0;
