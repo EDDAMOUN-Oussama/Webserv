@@ -11,8 +11,19 @@
 #include <map>
 #include <signal.h>
 #include <ctime>
+#include "../../include/core/Client.hpp"
 
-bool isListner(int fd, const std::vector<int>& listners) {
+static void closeClient(size_t i, std::vector<pollfd> &fds,
+                        std::map<int, Client> &clients)
+{
+    int fd = fds[i].fd;
+    close(fd);
+    clients.erase(fd);
+    fds.erase(fds.begin() + i);
+}
+
+bool isListner(int fd, const std::vector<int> &listners)
+{
     for (size_t i = 0; i < listners.size(); i++)
         if (fd == listners[i])
             return true;
@@ -24,7 +35,8 @@ static void setNonBlocking(int fd)
     fcntl(fd, F_SETFL, O_NONBLOCK);
 }
 
-static int createListner(int port) {
+static int createListner(int port)
+{
     int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (socket_fd == -1)
     {
@@ -76,7 +88,8 @@ int main()
     for (size_t k = 0; k < ports.size(); k++)
     {
         int fd = createListner(ports[k]);
-        if (fd < 0) {
+        if (fd < 0)
+        {
             perror("create listner!");
             return 1;
         }
@@ -86,10 +99,7 @@ int main()
         p.revents = 0;
         fds.push_back(p);
     }
-    std::map<int, std::string> inbuf;
-    std::map<int, std::string> outbuf;
-    std::map<int, size_t> sent;
-    std::map<int, time_t> lastActivity;
+    std::map<int, Client> clients;
     while (true)
     {
         int ready = poll(&fds[0], fds.size(), 1000);
@@ -111,7 +121,7 @@ int main()
                     continue;
                 }
                 printf("client connected!, fd = %d\n", client_fd);
-                lastActivity[client_fd] = time(NULL);
+                clients[client_fd] = Client(client_fd);
                 setNonBlocking(client_fd);
                 pollfd np;
                 np.fd = client_fd;
@@ -123,97 +133,54 @@ int main()
             {
                 if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL))
                 {
-                    outbuf.erase(fds[i].fd);
-                    sent.erase(fds[i].fd);
-                    inbuf.erase(fds[i].fd);
-                    lastActivity.erase(fds[i].fd);
-                    close(fds[i].fd);
-                    fds.erase(fds.begin() + i);
+                    closeClient(i, fds, clients);
                     i--;
                 }
                 else if (fds[i].revents & POLLIN)
                 {
-                    char buf[4096];
-                    ssize_t n = recv(fds[i].fd, buf, sizeof(buf), 0);
-                    if (n > 0)
-                    {
-                        inbuf[fds[i].fd].append(buf, n);
-                        lastActivity[fds[i].fd] = time(NULL);
-                        if (inbuf[fds[i].fd].find("\r\n\r\n") != std::string::npos)
-                        {
-                            std::string body(5 * 1024 * 1024, 'a');
-                            std::ostringstream oss;
-                            oss << body.size();
-                            std::string response =
-                                "HTTP/1.1 200 OK\r\n"
-                                "Content-Type: text/plain\r\n"
-                                "Connection: close\r\n"
-                                "Content-Length: " +
-                                oss.str() + "\r\n"
-                                            "\r\n" +
-                                body;
-                            outbuf[fds[i].fd] = response;
-                            sent[fds[i].fd] = 0;
-                            fds[i].events = POLLOUT;
-                        }
-                    }
-                    else
+                    Client &c = clients[fds[i].fd];
+                    if (!c.recvData())
                     {
                         printf("client fd=%d is disconnected\n", fds[i].fd);
-                        inbuf.erase(fds[i].fd);
-                        close(fds[i].fd);
-                        lastActivity.erase(fds[i].fd);
-                        fds.erase(fds.begin() + i);
+                        closeClient(i, fds, clients);
                         i--;
+                    }
+                    else if (c.hasFullReq())
+                    {
+                        std::string body(5 * 1024 * 1024, 'a');
+                        std::ostringstream oss;
+                        oss << body.size();
+                        std::string response =
+                            "HTTP/1.1 200 OK\r\n"
+                            "Content-Type: text/plain\r\n"
+                            "Connection: close\r\n"
+                            "Content-Length: " +
+                            oss.str() + "\r\n"
+                                        "\r\n" +
+                            body;
+                        c.setOutput(response);
+                        fds[i].events = POLLOUT;
                     }
                 }
                 else if (fds[i].revents & POLLOUT)
                 {
-                    ssize_t n = send(fds[i].fd, outbuf[fds[i].fd].c_str() + sent[fds[i].fd],
-                                     outbuf[fds[i].fd].size() - sent[fds[i].fd], 0);
-                    if (n <= 0)
-                    {
-                        outbuf.erase(fds[i].fd);
-                        sent.erase(fds[i].fd);
-                        inbuf.erase(fds[i].fd);
-                        lastActivity.erase(fds[i].fd);
-                        close(fds[i].fd);
-                        fds.erase(fds.begin() + i);
+                    Client &c = clients[fds[i].fd];
+                    if (!c.sendData() || c.isDoneSending()) {
+                        closeClient(i, fds, clients);
                         i--;
-                    }
-                    else
-                    {
-                        lastActivity[fds[i].fd] = time(NULL);
-                        sent[fds[i].fd] += n;
-                        if (sent[fds[i].fd] == outbuf[fds[i].fd].size())
-                        {
-                            outbuf.erase(fds[i].fd);
-                            sent.erase(fds[i].fd);
-                            inbuf.erase(fds[i].fd);
-                            lastActivity.erase(fds[i].fd);
-                            close(fds[i].fd);
-                            fds.erase(fds.begin() + i);
-                            i--;
-                        }
                     }
                 }
             }
         }
         time_t now = time(NULL);
-        for (size_t j = fds.size(); j-- > listners.size(); )
+        for (size_t j = fds.size(); j-- > listners.size();)
         {
-            if (now - lastActivity[fds[j].fd] > 10)
+            if (clients[fds[j].fd].isTimedOut(now))
             {
                 printf("client fd=%d timed out\n", fds[j].fd);
-                inbuf.erase(fds[j].fd);
-                outbuf.erase(fds[j].fd);
-                sent.erase(fds[j].fd);
-                lastActivity.erase(fds[j].fd);
-                close(fds[j].fd);
-                fds.erase(fds.begin() + j);
+                closeClient(j, fds, clients);
             }
         }
-        
     }
     for (size_t l = 0; l < listners.size(); l++)
         close(listners[l]);

@@ -1,0 +1,72 @@
+#include "../../include/core/Client.hpp"
+
+Client::Client() : _fd(-1), _sent(0), _lastActivity(time(NULL)) {}
+
+Client::Client(int fd) : _fd(fd), _sent(0), _lastActivity(time(NULL)) {}
+
+int Client::getFd() const
+{
+    return _fd;
+}
+
+bool Client::sendData()
+{
+    ssize_t n = send(_fd, _outbuf.c_str() + _sent, _outbuf.size() - _sent, 0);
+    if (n <= 0)
+        return false;
+    _sent += n;
+    updateActivity();
+    return true;
+}
+
+bool Client::recvData()
+{
+    char buf[4096];
+    ssize_t n = recv(_fd, buf, sizeof(buf), 0);
+    if (n > 0)
+    {
+        _inbuf.append(buf, n);
+        updateActivity();
+        return true;
+    }
+    return false;
+}
+
+void Client::setOutput(const std::string &res)
+{
+    _outbuf = res;
+    _sent = 0;
+}
+
+const std::string &Client::getInput() const
+{
+    return _inbuf;
+}
+
+bool Client::hasFullReq() const
+{
+    if (_inbuf.find("\r\n\r\n") != std::string::npos)
+        return true;
+    return false;
+}
+
+bool Client::isDoneSending() const
+{
+    if (_sent == _outbuf.size())
+        return true;
+    return false;
+}
+
+bool Client::isTimedOut(time_t now) const
+{
+    if (now - _lastActivity > 10)
+        return true;
+    return false;
+}
+
+void Client::updateActivity()
+{
+    _lastActivity = time(NULL);
+}
+
+Client::~Client() {}
