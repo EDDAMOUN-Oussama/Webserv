@@ -86,7 +86,7 @@ bool Server::handleRead(size_t i)
 	{
 		printf("client fd=%d is disconnected\n", _fds[i].fd);
 		closeClient(i);
-		return false;
+		return true;
 	}
 	else if (c.hasFullReq())
 	{
@@ -104,7 +104,7 @@ bool Server::handleRead(size_t i)
 		c.setOutput(response);
 		_fds[i].events = POLLOUT;
 	}
-	return true;
+	return false;
 }
 
 bool Server::handleWrite(size_t i)
@@ -113,9 +113,9 @@ bool Server::handleWrite(size_t i)
 	if (!c.sendData() || c.isDoneSending())
 	{
 		closeClient(i);
-		return false;
+		return true;
 	}
-	return true;
+	return false;
 }
 
 void Server::checkTimeouts()
@@ -135,8 +135,8 @@ Server::Server(const std::vector<int> &ports) : _ports(ports) {}
 
 Server::~Server()
 {
-	for (size_t l = 0; l < _listners.size(); l++)
-		close(_listners[l]);
+	for (size_t l = 0; l < _fds.size(); l++)
+		close(_fds[l].fd);
 }
 
 bool Server::init()
@@ -160,4 +160,32 @@ bool Server::init()
 	return true;
 }
 
-// void 
+void Server::run()
+{
+	while (true)
+	{
+		int ready = poll(&_fds[0], _fds.size(), 1000);
+		if (ready < 0)
+		{
+			perror("poll!");
+			break;
+		}
+		for (size_t i = 0; i < _fds.size(); i++)
+		{
+			if (_fds[i].revents == 0)
+				continue;
+			else if (isListner(_fds[i].fd))
+				acceptClient(_fds[i].fd);
+			else if (_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL))
+			{
+				closeClient(i);
+				i--;
+			}
+			else if ((_fds[i].revents & POLLIN) && handleRead(i))
+				i--;
+			else if ((_fds[i].revents & POLLOUT) && handleWrite(i))
+				i--;
+		}
+		checkTimeouts();
+	}
+}
