@@ -1,0 +1,32 @@
+#pragma once
+
+#include <ctime>
+#include <string>
+#include <cstddef>
+#include <sys/socket.h>
+
+class Client {
+    private:
+        int _fd;
+        std::string _inbuf;
+        std::string _outbuf;
+        size_t _sent;
+        time_t _lastActivity;
+    public:
+        Client();
+        explicit Client(int fd);
+        int getFd() const;
+
+        bool sendData();
+        bool recvData();
+
+        void setOutput(const std::string& res);
+        const std::string& getInput() const;
+
+        bool hasFullReq() const;
+        bool isDoneSending() const;
+
+        bool isTimedOut(time_t now) const;
+        void updateActivity();
+        ~Client();
+};
