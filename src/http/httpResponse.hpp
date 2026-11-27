@@ -29,4 +29,9 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
 std::string BuildResponse(Httpresponse &response);
 std::string GenerateAutoindex(const std::string &physicalPath);
 Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location);
+Httpresponse BuildErrorResponse(int statusCode);
+std::string reasonPhrase(int statusCode);
+void AddHeader(Httpresponse &response, const std::string &name, const std::string &value);
+void SetContentLength(Httpresponse &response);
+void SetBody(Httpresponse &response, const std::string &body);
 #endif

@@ -13,7 +13,7 @@ class RequestParser
         HttpHeader  *FindHeader(HttpRequest &request, const std::string &searchName);
         int ParseRequest(std::string &req, HttpRequest &request,size_t &pos);
         int  ParseRequestline( std::string &req, HttpRequestLine &line ,size_t &index);
-        int ParseRequestHeader( std::string &req,HttpHeader &header,size_t &pos);
+        int ParseRequestHeader( std::string &req,HttpHeader &header,HttpRequest &request,size_t &pos);
         int IsValidHeaderName(std::string name);
         int ParseHeaders(std::string &req, HttpRequest &request, size_t &pos);
         int ValidateHeaders(HttpRequest &request,unsigned long &Length);

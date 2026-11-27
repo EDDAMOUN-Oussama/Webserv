@@ -2,7 +2,7 @@
 #include "httpResponse.hpp"
 int main()
 {
-                std::string req = "POST /upload HTTP/1.1\r\n"
+                std::string req = "DELETE /www/index.html HTTP/1.1\r\n"
                                   "Host: localhost:8080\r\n"
                                   "Transfer-Encoding: chunked\r\n"
                                   "Content-Type: text/plain\r\n"
@@ -16,55 +16,64 @@ int main()
     RequestParser parse;
     HttpRequest request;
     HttpHeader header;
+    Httpresponse response;
     size_t pos = 0;
-    std::cout << "--------" << "Check RequestLine" << "---------\n";
-    int requestline = parse.ParseRequestline(req,request.requestLine,pos);
-    if(requestline!=1)
-    {
-        std::cout << "Erreur: " << requestline << std::endl;
+    
+    int status = parse.ParseRequest(req,request,pos);
+    if(status != 1){
+
+        std::cout << "Erreur: " << status << std::endl;
+        response = BuildErrorResponse(status);
+        std::cout << BuildResponse(response);
         return -1;
     }
     else
-        std::cout << "Good Request Line: \n" << request.requestLine.Method + ' ' + request.requestLine.Target + ' ' + request.requestLine.Version << std::endl;
-
-    std::cout << "--------" << "Check Headers" << "---------\n";
-
-    int statusRemplirHeader= parse.ParseHeaders(req,request,pos);
-    if(statusRemplirHeader !=1 )
-        std::cout << "cannot validate this header!\n";
+    {
         
-    
-
-    unsigned long Length;
-    int statusValidateheaders = parse.ValidateHeaders(request,Length);
-    if(statusValidateheaders == 1)
-    {
-        for(size_t i = 0; i < request.headers.size(); i++)
+        std::cout << "**********Partie Request Line **********\n";     
+        std::cout << request.requestLine.Method << std::endl;
+        std::cout << request.requestLine.Target << std::endl;
+        std::cout << request.requestLine.Version << std::endl;
+        std::cout << request.port << std::endl;
+        std::cout << request.host << std::endl;
+        
+        std::cout << "*****************Headers Line********************\n";
+        for(size_t i = 0;i < request.headers.size() ;i++)
         {
-            std::cout << request.headers[i].name << "[" 
-            << i << "]: "  << request.headers[i].value << std::endl; 
+            
+            std::cout << request.headers[i].name << ": " << request.headers[i].value << std::endl;
         }
+        
+        std::cout << "********************Body************************\n";
+        
+        std::cout << request.body <<  std::endl;
     }
-    else
-        std::cout << "Erreur header: " << statusValidateheaders << std::endl;
-    int statusBodywithoutchunked = parse.ParseBodyWithChunked(req,request,pos);
-    if(statusBodywithoutchunked != 1)
+
+    std::string root = "./www";
+    std::string location = "/";
+    std::string upload_store = "/tmp/www";
+    bool autoindex = false;
+    if(request.requestLine.Method =="GET")
+        response = BuildGetResponse(root,location,request.requestLine,autoindex);
+    else if(request.requestLine.Method == "POST")
+        response = BuildPostResponse(request,upload_store,location);
+    else if(request.requestLine.Method == "DELETE")
     {
-        std::cout << "Body Erreur\n" << std::endl;
+        std::cout << "testDelet\n";
+        // response.version = "HTTP/1.1";
+        // response.statusCode = status;
+        // response.reasonPhrase = reasonPhrase(status);
+
+        // AddHeader(response,location,request.requestLine.path);
+        // SetBody(response,"File Uploaded successfully");
+        // SetContentLength(response);
+        BuildResponse(response);
+        return 1;
     }
     else
-        std::cout << request.body << std::endl;
-    
+        BuildErrorResponse(status);
+    std::cout << BuildResponse(response) << std::endl;
 
-    std::cout << "**********Partie Request Line **********\n";     
-    std::cout << request.requestLine.Method << std::endl;
-    std::cout << request.requestLine.Target << std::endl;
-    std::cout << request.requestLine.path << std::endl;
-    std::cout << request.requestLine.Query << std::endl;
-    std::cout << request.requestLine.Version << std::endl;
-
-
-   
     return 0;   
 }
  

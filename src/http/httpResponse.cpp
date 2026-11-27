@@ -155,12 +155,8 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
     std::string physicalPath = "";
 
     if(requestpath.path.compare(0,location.size(), location) != 0)
-    {
-        std::cout << "location: " << location << std::endl;
         return "";
-
-    }
-
+    
     if(location != "/" && requestpath.path.size() > location.size())
     {
         if(requestpath.path[location.size()] != '/')
@@ -253,7 +249,8 @@ std::string GetContentType(const std::string &physicalPath)
     if(pos == std::string::npos)
         return "application/octet-stream";
     std::string extension = physicalPath.substr(pos);
-
+    for(size_t i = 0; i < extension.size(); i++)
+        extension[i] = std::tolower(static_cast<unsigned char>(extension[i]));
     if(extension == ".html")
         return "text/html";
     else if(extension == ".css")
@@ -264,10 +261,8 @@ std::string GetContentType(const std::string &physicalPath)
         return "image/jpeg";
     else if(extension == ".png")
         return "image/png";
-    else if(extension == ".PNG")
-        return "image/png";
     else if(extension == ".txt")
-    return "text/plain";
+        return "text/plain";
     else if(extension == ".jpeg")
         return "image/jpeg";
     else if(extension == ".gif")

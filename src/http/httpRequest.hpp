@@ -27,8 +27,6 @@ struct HttpHeader
 {
     std::string name;
     std::string value;
-    std::string port;
-    std::string host;
 };
 
 
@@ -36,6 +34,8 @@ struct HttpRequest
 {
     HttpRequestLine requestLine;
     std::vector<HttpHeader> headers;
+    std::string port;
+    std::string host;
     bool chunked;
     std::string body;
 
