@@ -3,7 +3,7 @@
 
 int main()
 {
-    signal(SIGPIPE, SIG_IGN);   // don't forget it, it moved out of the old main
+    signal(SIGPIPE, SIG_IGN);
 
     std::vector<int> ports;
     ports.push_back(8080);
