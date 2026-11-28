@@ -1,22 +1,35 @@
-#ifndef WS_CORE_SERVER_HPP
-#define WS_CORE_SERVER_HPP
+#pragma once
 
-// REDOUANE owns the server lifecycle: socket/bind/listen/accept/poll/read/write.
-// Input: ConfigParser output from Oussama.
-// On completed requests: ask Hassan's HttpHandler for RequestOutcome.
-// On CGI outcome: ask Oussama's CgiManager, monitor child pipes in EventLoop.
-
-#include <string>
+#include "Client.hpp"
+#include <map>
 #include <vector>
-#include "shared/ConfigTypes.hpp"
-#include "core/EventLoop.hpp"
+#include <poll.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sstream>
+#include <stdio.h>
+
 class Server {
-private:
-    std::vector<ServerConfig> configs_;
-    EventLoop eventLoop_;
-public:
-    explicit Server(const std::vector<ServerConfig> &configs);
-    bool initialize(std::string &error);
-    void run();
+    private:
+        std::vector<int> _ports;
+        std::vector<int> _listners;
+        std::vector<pollfd> _fds;
+        std::map<int, Client> _clients;
+        Server(const Server&);
+        Server& operator=(const Server&);
+
+        int createListner(int port);
+        bool isListner(int fd) const;
+        void closeClient(size_t i);
+        void acceptClient(int listnerFd);
+        bool handleWrite(size_t i);
+        bool handleRead(size_t i);
+        void checkTimeouts();
+    public:
+        Server(const std::vector<int>& ports);
+        ~Server();
+        bool init();
+        void run();
 };
-#endif
