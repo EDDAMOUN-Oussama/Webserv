@@ -10,6 +10,8 @@
 #include <fcntl.h>
 #include <sstream>
 #include <stdio.h>
+#include "../../src/http/httpResponse.hpp"
+#include "../../src/http/requestparser.hpp"
 
 class Server {
     private:
@@ -27,6 +29,7 @@ class Server {
         bool handleWrite(size_t i);
         bool handleRead(size_t i);
         void checkTimeouts();
+        std::string buildResponse(const Client& c);
     public:
         Server(const std::vector<int>& ports);
         ~Server();

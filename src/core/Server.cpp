@@ -79,6 +79,23 @@ void Server::acceptClient(int listnerFd)
 	_fds.push_back(np);
 }
 
+std::string Server::buildResponse(const Client &c)
+{
+	(void)c;
+	std::string body(5 * 1024 * 1024, 'a');
+	std::ostringstream oss;
+	oss << body.size();
+	std::string response =
+		"HTTP/1.1 200 OK\r\n"
+		"Content-Type: text/plain\r\n"
+		"Connection: close\r\n"
+		"Content-Length: " +
+		oss.str() + "\r\n"
+					"\r\n" +
+		body;
+	return response;
+}
+#include <stdio.h>
 bool Server::handleRead(size_t i)
 {
 	Client &c = _clients[_fds[i].fd];
@@ -88,22 +105,21 @@ bool Server::handleRead(size_t i)
 		closeClient(i);
 		return true;
 	}
-	else if (c.hasFullReq())
-	{
-		std::string body(5 * 1024 * 1024, 'a');
-		std::ostringstream oss;
-		oss << body.size();
-		std::string response =
-			"HTTP/1.1 200 OK\r\n"
-			"Content-Type: text/plain\r\n"
-			"Connection: close\r\n"
-			"Content-Length: " +
-			oss.str() + "\r\n"
-						"\r\n" +
-			body;
-		c.setOutput(response);
-		_fds[i].events = POLLOUT;
-	}
+	std::string rawReq = c.getInput();
+	HttpRequest req;
+	size_t pos = 0;
+	RequestParser parser;
+	int rc = parser.ParseRequest(rawReq, req, pos);
+	if (rc == 0)
+		return false;
+	std::ostringstream oss;
+	oss << rc;
+	std::string body = "parser result: " + oss.str() + "\n";
+	std::ostringstream len;
+	len << body.size();
+	c.setOutput("HTTP/1.1 200 OK\r\nContent-Length: " + len.str() +
+				"\r\nConnection: close\r\n\r\n" + body);
+	_fds[i].events = POLLOUT;
 	return false;
 }
 

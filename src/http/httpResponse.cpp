@@ -682,72 +682,72 @@ bool isPathInsideLocation(std::string &path, std::string &location)
 }
 
 
-httpResponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location)
-{
-    if(request.requestLine.Method != "POST")
-        return BuildErrorResponse(405);
+// httpResponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location)
+// {
+//     if(request.requestLine.Method != "POST")
+//         return BuildErrorResponse(405);
 
-    HttpHeader *ContentType = FindHeader(request.headers,"Content-Type");
-    if(ContentType == NULL)
-        return BuildErrorResponse(400);
-    if(ContentType->value.find("multipart/form-data")!=std::string::npos)
-    {
-        return BuildErrorResponse(501);
-    }
-    std::string path = request.requestLine.path;
-    std::string DecodedPath;
-    if(!UrlDecode(path,DecodedPath))
-        return BuildErrorResponse(400);
-    path = DecodedPath;
+//     HttpHeader *ContentType = FindHeader(request.headers,"Content-Type");
+//     if(ContentType == NULL)
+//         return BuildErrorResponse(400);
+//     if(ContentType->value.find("multipart/form-data")!=std::string::npos)
+//     {
+//         return BuildErrorResponse(501);
+//     }
+//     std::string path = request.requestLine.path;
+//     std::string DecodedPath;
+//     if(!UrlDecode(path,DecodedPath))
+//         return BuildErrorResponse(400);
+//     path = DecodedPath;
     
-    if(!isPathInsideLocation(path,location))
-        return BuildErrorResponse(403);
+//     if(!isPathInsideLocation(path,location))
+//         return BuildErrorResponse(403);
 
-    size_t pos = path.find_last_of('/');
-    if(pos == std::string::npos || pos == path.size() - 1)
-        return BuildErrorResponse(400);
-    std::string filename = path.substr(pos + 1);
+//     size_t pos = path.find_last_of('/');
+//     if(pos == std::string::npos || pos == path.size() - 1)
+//         return BuildErrorResponse(400);
+//     std::string filename = path.substr(pos + 1);
     
-    if(filename.empty() || filename.find('/') != std::string::npos || filename.find('\\') != std::string::npos || filename =="." || filename =="..")
-        return BuildErrorResponse(400);
+//     if(filename.empty() || filename.find('/') != std::string::npos || filename.find('\\') != std::string::npos || filename =="." || filename =="..")
+//         return BuildErrorResponse(400);
 
-    int status = CheckUploadDirectory(upload_store);
-    if(status != 200)
-        return BuildErrorResponse(status);
+//     int status = CheckUploadDirectory(upload_store);
+//     if(status != 200)
+//         return BuildErrorResponse(status);
 
-    if(!NoSymlinkInPath(upload_store,path))
-        return BuildErrorResponse(403);
+//     if(!NoSymlinkInPath(upload_store,path))
+//         return BuildErrorResponse(403);
 
-    std::string filePath = upload_store + "/" + filename;
+//     std::string filePath = upload_store + "/" + filename;
 
     
-    int fd  = -1;
-    status = CreateUploadFile(filePath,fd);
-    if(status != 201)
-        return BuildErrorResponse(status);
+//     int fd  = -1;
+//     status = CreateUploadFile(filePath,fd);
+//     if(status != 201)
+//         return BuildErrorResponse(status);
 
-    status = WriteUploadFile(fd,request.body);
-    if(status != 1)
-    {
-        CloseUploadFile(fd);
-        std::remove(filePath.c_str());
-        return BuildErrorResponse(500);
-    }
-    status = CloseUploadFile(fd);
-    if(status == -1)
-    {
+//     status = WriteUploadFile(fd,request.body);
+//     if(status != 1)
+//     {
+//         CloseUploadFile(fd);
+//         std::remove(filePath.c_str());
+//         return BuildErrorResponse(500);
+//     }
+//     status = CloseUploadFile(fd);
+//     if(status == -1)
+//     {
 
-        std::remove(filePath.c_str());
-        return BuildErrorResponse(500);
-    }
+//         std::remove(filePath.c_str());
+//         return BuildErrorResponse(500);
+//     }
     
-    HttpResponse response;
-    response.version ="HTTP/1.1";
-    response.statusCode = 201;
-    response.reasonPhrase = "Created";
-    response.SetBody(response,"File Uploaded successfully");
+//     HttpResponse response;
+//     response.version ="HTTP/1.1";
+//     response.statusCode = 201;
+//     response.reasonPhrase = "Created";
+//     response.SetBody(response,"File Uploaded successfully");
 
-    SetContentLength(response);
+//     SetContentLength(response);
 
-    return response;
-}
+//     return response;
+// }
