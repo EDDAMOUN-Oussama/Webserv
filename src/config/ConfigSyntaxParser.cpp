@@ -64,8 +64,7 @@ bool ConfigSyntaxParser::exactly(const std::string &name, const std::vector<std:
         return (true);
     std::ostringstream msg;
 
-    msg << "'" << name << "' expects " << count
-        << " argument(s), got " << args.size();
+    msg << "'" << name << "' expects " << count << " argument(s), got " << args.size();
     return (fail(line, msg.str()));
 }
 

@@ -129,8 +129,8 @@ bool ConfigSyntaxParser::isSafeLocationPath(const std::string &path)
         for (std::size_t i = 0; i < path.size(); ++i)
         {
             const unsigned char c = static_cast<unsigned char>(path[i]);
-            if (std::isspace(c) || c == '?' || c == '#' || c == '\\')
-                return (false);
+            if (c < 32 || c == 127 || c == '?' || c == '#' || c == '\\')
+               return (false);
         }
         std::size_t start = 1;
         while (start < path.size())
