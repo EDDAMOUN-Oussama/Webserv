@@ -1,16 +1,15 @@
-#include "requestparser.hpp"
-#include "httpResponse.hpp"
+#include "../../include/http/requestparser.hpp"
+#include "../../include/http/httpRequest.hpp"
+#include "../../include/http/httpResponse.hpp"
 int main()
 {
-                std::string req = "DELETE /www/index.html HTTP/1.1\r\n"
+                std::string req = "GET /site/index.html HTTP/1.1\r\n"
                                   "Host: localhost:8080\r\n"
-                                  "Transfer-Encoding: chunked\r\n"
                                   "Content-Type: text/plain\r\n"
+                                  "Content-Length: 12\r\n"
                                   "\r\n"
-                                  "5\r\n"
-                                  "Hello\r\n"
-                                  "0\r\n"
-                                  "\r\n";
+                                  "hello world!\r\n";
+                                 
 
 
     RequestParser parse;
@@ -27,7 +26,8 @@ int main()
         std::cout << BuildResponse(response);
         return -1;
     }
-    else
+    /*************Print struct Request valide***********/ 
+    /*else
     {
         
         std::cout << "**********Partie Request Line **********\n";     
@@ -47,7 +47,7 @@ int main()
         std::cout << "********************Body************************\n";
         
         std::cout << request.body <<  std::endl;
-    }
+    }*/
 
     std::string root = "./www";
     std::string location = "/";
@@ -60,15 +60,15 @@ int main()
     else if(request.requestLine.Method == "DELETE")
     {
         std::cout << "testDelet\n";
-        // response.version = "HTTP/1.1";
-        // response.statusCode = status;
-        // response.reasonPhrase = reasonPhrase(status);
+        response.version = "HTTP/1.1";
+        response.statusCode = status;
+        response.reasonPhrase = reasonPhrase(status);
 
-        // AddHeader(response,location,request.requestLine.path);
-        // SetBody(response,"File Uploaded successfully");
-        // SetContentLength(response);
+        AddHeader(response,location,request.requestLine.path);
+        SetBody(response,"File Deleted successfully");
+        SetContentLength(response);
         BuildResponse(response);
-        return 1;
+        // return 1;
     }
     else
         BuildErrorResponse(status);
