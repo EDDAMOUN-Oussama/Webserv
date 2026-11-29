@@ -823,7 +823,6 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,s
 //         return BuildErrorResponse(500);
 //     }
     
-<<<<<<< HEAD
 //     HttpResponse response;
 //     response.version ="HTTP/1.1";
 //     response.statusCode = 201;
@@ -834,7 +833,6 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,s
 
 //     return response;
 // }
-=======
     Httpresponse response;
     response.version ="HTTP/1.1";
     response.statusCode = 201;
@@ -883,4 +881,3 @@ Httpresponse handleResponse(int &status, HttpRequest &req,
 }
 
 
->>>>>>> origin/main
