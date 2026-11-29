@@ -10,19 +10,21 @@
 #include <fcntl.h>
 #include <sstream>
 #include <stdio.h>
-#include "../../src/http/httpResponse.hpp"
-#include "../../src/http/requestparser.hpp"
+#include "../http/httpResponse.hpp"
+#include "../http/requestparser.hpp"
+#include "../shared/ConfigTypes.hpp"
 
 class Server {
     private:
         std::vector<int> _ports;
+        std::vector<std::string> _hosts;
         std::vector<int> _listners;
         std::vector<pollfd> _fds;
         std::map<int, Client> _clients;
         Server(const Server&);
         Server& operator=(const Server&);
 
-        int createListner(int port);
+        int createListner(int k);
         bool isListner(int fd) const;
         void closeClient(size_t i);
         void acceptClient(int listnerFd);
@@ -31,6 +33,7 @@ class Server {
         void checkTimeouts();
         std::string buildResponse(const Client& c);
     public:
+        Server(std::vector<ServerConfig> servers);
         Server(const std::vector<int>& ports);
         ~Server();
         bool init();

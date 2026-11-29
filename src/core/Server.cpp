@@ -5,7 +5,7 @@ static void setNonBlocking(int fd)
 	fcntl(fd, F_SETFL, O_NONBLOCK);
 }
 
-int Server::createListner(int port)
+int Server::createListner(int k)
 {
 	int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (socket_fd == -1)
@@ -26,7 +26,7 @@ int Server::createListner(int port)
 	struct sockaddr_in address = {};
 	address.sin_family = AF_INET;
 	address.sin_addr.s_addr = htonl(INADDR_ANY);
-	address.sin_port = htons(port);
+	address.sin_port = htons(_ports[k]);
 
 	if (bind(socket_fd, (sockaddr *)&address, sizeof(address)) < 0)
 	{
@@ -41,7 +41,7 @@ int Server::createListner(int port)
 		return -1;
 	}
 	setNonBlocking(socket_fd);
-	printf("server listening on port %d...\n", port);
+	std::cout << "server listening on " << _hosts[k] << ':' << _ports[k] << "..." << std::endl;
 	return socket_fd;
 }
 
@@ -95,7 +95,7 @@ std::string Server::buildResponse(const Client &c)
 		body;
 	return response;
 }
-#include <stdio.h>
+
 bool Server::handleRead(size_t i)
 {
 	Client &c = _clients[_fds[i].fd];
@@ -105,21 +105,24 @@ bool Server::handleRead(size_t i)
 		closeClient(i);
 		return true;
 	}
-	std::string rawReq = c.getInput();
-	HttpRequest req;
-	size_t pos = 0;
-	RequestParser parser;
-	int rc = parser.ParseRequest(rawReq, req, pos);
-	if (rc == 0)
-		return false;
-	std::ostringstream oss;
-	oss << rc;
-	std::string body = "parser result: " + oss.str() + "\n";
-	std::ostringstream len;
-	len << body.size();
-	c.setOutput("HTTP/1.1 200 OK\r\nContent-Length: " + len.str() +
-				"\r\nConnection: close\r\n\r\n" + body);
-	_fds[i].events = POLLOUT;
+	else if (c.hasFullReq()) {
+		c.setOutput(buildResponse(c));
+		_fds[i].events = POLLOUT;
+	}
+	// std::string rawReq = c.getInput();
+	// HttpRequest req;
+	// size_t pos = 0;
+	// RequestParser parser;
+	// int rc = parser.ParseRequest(rawReq, req, pos);
+	// if (rc != 1)
+	// 	return false;
+	// std::ostringstream oss;
+	// oss << rc;
+	// std::string body = "parser result: " + oss.str() + "\n";
+	// std::ostringstream len;
+	// len << body.size();
+	// c.setOutput("HTTP/1.1 200 OK\r\nContent-Length: " + len.str() +
+	// 			"\r\nConnection: close\r\n\r\n" + body);
 	return false;
 }
 
@@ -161,7 +164,7 @@ bool Server::init()
 
 	for (size_t k = 0; k < _ports.size(); k++)
 	{
-		int fd = createListner(_ports[k]);
+		int fd = createListner(k);
 		if (fd < 0)
 		{
 			perror("create listner!");
@@ -203,5 +206,13 @@ void Server::run()
 				i--;
 		}
 		checkTimeouts();
+	}
+}
+
+Server::Server(std::vector<ServerConfig> servers)  {
+	for (size_t i = 0; i < servers.size(); i++)
+	{
+		_ports.push_back(servers[i].port);
+		_hosts.push_back(servers[i].host);
 	}
 }
