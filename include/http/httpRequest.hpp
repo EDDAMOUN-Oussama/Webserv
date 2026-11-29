@@ -29,17 +29,18 @@ struct HttpHeader
     std::string value;
 };
 
+
 struct HttpRequest
 {
     HttpRequestLine requestLine;
     std::vector<HttpHeader> headers;
+    std::string port;
+    std::string host;
     bool chunked;
     std::string body;
 
     HttpRequest() : chunked(false) {}
 };
-
 // // 0 = incomplet, 1 = OK, >= 400 = code d'erreur HTTP
-// int ParseRequest(std::string &req, HttpRequest &request, size_t &pos);
 
 #endif
