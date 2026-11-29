@@ -16,6 +16,9 @@ SRC = src/main.cpp \
       src/shared/CgiTypes.cpp \
       src/shared/RequestOutcome.cpp \
       src/cgi/CgiManager.cpp \
+      src/cgi/CgiHandler.cpp \
+      src/cgi/CgiTaskBuilder.cpp \
+      src/cgi/CgiResponseParser.cpp \
       src/core/Server.cpp \
       src/core/EventLoop.cpp \
       src/core/ClientConnection.cpp
