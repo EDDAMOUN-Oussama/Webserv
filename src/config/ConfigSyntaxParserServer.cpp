@@ -51,7 +51,7 @@ bool ConfigSyntaxParser::serverDirective(const std::string &name, const std::vec
         }
         return (true);
     }
-    return fail(line, "unknown or misplaced server directive '" + name + "'");
+    return (fail(line, "unknown or misplaced server directive '" + name + "'"));
     }
 
 bool ConfigSyntaxParser::parseServer(ServerConfig &server, std::vector<ListenEndpoint> &listeners)

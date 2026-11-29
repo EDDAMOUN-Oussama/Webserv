@@ -63,7 +63,10 @@ int main()
     require(v[0].locations[0].indexFile=="index.html","default index");
     accept("server { root '/my web#site'; location /cgi { cgi .py /usr/bin/python3; cgi .php /usr/bin/php-cgi; } }");
     accept("server { client_max_body_size 20M; error_page 404 403 /errors/default.html; location /old { return 301 https://example.org/new; } }");
-    accept("server { location /old { redirect 308 /new; } }");
+    reject(
+    "server { location /old { redirect 308 /new; } }",
+    "redirect alias is not supported"
+);
     accept("server { location /a/ { root /tmp; } }");
     accept("server { location / { index index.html; autoindex on; } }");
     accept("server { listen localhost:8000; }");
@@ -100,7 +103,10 @@ int main()
     reject("server { location /a { cgi py /bin/python3; } }", "missing dot in CGI extension");
     reject("server { location /a { cgi .py /x; cgi .py /y; } }", "duplicate CGI extension");
     reject("server { location /a { return 200 /b; } }", "redirect must be 3xx");
-    reject("server { location /a { return 301 /b; redirect 302 /c; } }", "duplicate redirect");
+    reject(
+    "server { location /a { return 301 /b; return 302 /c; } }",
+    "duplicate return"
+);
     reject("server { location /a { listen 8080; } }", "wrong context");
     reject("server { location /a {} location /a {} }", "duplicate path");
     reject("server { location a { index index.html; } }", "path must start slash");
