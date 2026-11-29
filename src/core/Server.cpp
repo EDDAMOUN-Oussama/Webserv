@@ -70,7 +70,7 @@ void Server::acceptClient(int listnerFd)
 		return;
 	}
 	printf("client connected!, fd = %d\n", client_fd);
-	_clients[client_fd] = Client(client_fd);
+	_clients[client_fd] = Client(client_fd, listnerFd);
 	setNonBlocking(client_fd);
 	pollfd np;
 	np.fd = client_fd;
@@ -106,6 +106,8 @@ bool Server::handleRead(size_t i)
 		return true;
 	}
 	else if (c.hasFullReq()) {
+		size_t index = _listnerToServer[c.getListnerFd()];
+		printf("---->%d\n", _servers[index].port);
 		c.setOutput(buildResponse(c));
 		_fds[i].events = POLLOUT;
 	}
@@ -123,6 +125,7 @@ bool Server::handleRead(size_t i)
 	// len << body.size();
 	// c.setOutput("HTTP/1.1 200 OK\r\nContent-Length: " + len.str() +
 	// 			"\r\nConnection: close\r\n\r\n" + body);
+	
 	return false;
 }
 
@@ -150,8 +153,6 @@ void Server::checkTimeouts()
 	}
 }
 
-Server::Server(const std::vector<int> &ports) : _ports(ports) {}
-
 Server::~Server()
 {
 	for (size_t l = 0; l < _fds.size(); l++)
@@ -171,6 +172,7 @@ bool Server::init()
 			return false;
 		}
 		_listners.push_back(fd);
+		_listnerToServer[fd] = k;
 		p.fd = fd;
 		p.events = POLLIN;
 		p.revents = 0;
@@ -209,7 +211,7 @@ void Server::run()
 	}
 }
 
-Server::Server(std::vector<ServerConfig> servers)  {
+Server::Server(std::vector<ServerConfig> servers) : _servers(servers) {
 	for (size_t i = 0; i < servers.size(); i++)
 	{
 		_ports.push_back(servers[i].port);

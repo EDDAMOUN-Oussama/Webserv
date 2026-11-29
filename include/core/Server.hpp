@@ -16,6 +16,8 @@
 
 class Server {
     private:
+        std::map<int, size_t> _listnerToServer;
+        std::vector<ServerConfig> _servers;
         std::vector<int> _ports;
         std::vector<std::string> _hosts;
         std::vector<int> _listners;
@@ -34,7 +36,6 @@ class Server {
         std::string buildResponse(const Client& c);
     public:
         Server(std::vector<ServerConfig> servers);
-        Server(const std::vector<int>& ports);
         ~Server();
         bool init();
         void run();
