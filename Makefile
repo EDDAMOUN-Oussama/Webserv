@@ -3,17 +3,26 @@ CXX      = c++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++98 -Iinclude -MMD -MP
 
 SRC = src/main.cpp \
+      src/config/ConfigLexer.cpp \
       src/config/ConfigParser.cpp \
+      src/config/ConfigSyntaxParser.cpp \
+      src/config/ConfigSyntaxParserServer.cpp \
+      src/config/ConfigSyntaxParserLocation.cpp \
+      src/config/ConfigSyntaxParserValidation.cpp \
+      src/config/ListenEndpoint.cpp \
       src/config/Router.cpp \
+      src/shared/ConfigTypes.cpp \
+      src/shared/HttpTypes.cpp \
+      src/shared/CgiTypes.cpp \
+      src/shared/RequestOutcome.cpp \
       src/cgi/CgiManager.cpp \
+      src/cgi/CgiHandler.cpp \
+      src/cgi/CgiTaskBuilder.cpp \
+      src/cgi/CgiResponseParser.cpp \
       src/core/Server.cpp \
       src/core/EventLoop.cpp \
-      src/core/ClientConnection.cpp 
-      #src/http/HttpParser.cpp \
-      #src/http/HttpResponse.cpp \
-      #src/http/HttpHandler.cpp \
-      #src/http/FileService.cpp
-
+      src/core/ClientConnection.cpp
+      
 OBJ = $(SRC:src/%.cpp=build/%.o)
 DEP = $(OBJ:.o=.d)
 
