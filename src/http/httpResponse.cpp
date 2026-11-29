@@ -1,4 +1,5 @@
-#include "../..//include/http/httpResponse.hpp"
+#include "../../include/http/httpResponse.hpp"
+
 std::string reasonPhrase(int statusCode)
 {
     switch(statusCode)
@@ -17,24 +18,24 @@ std::string reasonPhrase(int statusCode)
             return "Forbidden";
         case 404:
             return "Not Found";
-        case 409:
-            return "Conflict";
         case 405:
             return "Method Not Allowed";
+        case 409:
+            return "Conflict";
+        case 411:
+            return "Length Required";
         case 413:
             return "Content Too Large";
+        case 414:
+            return "URI Too Long";
+        case 431:
+            return "Request Header Fields Too Large";
         case 500:
             return "Internal Server Error";
         case 501:
             return "Not Implemented";
         case 502:
             return "Bad Gateway";
-        case 411:
-            return "Length Required";
-        case 414:
-            return "URI Too Long";
-        case 431:
-            return "Request Header Fields Too Large";
         case 505:
             return "HTTP Version Not Supported";
         default:
@@ -169,7 +170,6 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
     else
         physicalPath = root + partExtra;
 
-    std::cout << "PhysicalPath: " << physicalPath << std::endl;
     return physicalPath;
 }
 
@@ -257,14 +257,12 @@ std::string GetContentType(const std::string &physicalPath)
         return "text/css";
     else if(extension == ".js")
         return "application/javascript";
-    else if(extension == ".jpg")
+    else if(extension == ".jpg" || extension == ".jpeg")
         return "image/jpeg";
     else if(extension == ".png")
         return "image/png";
     else if(extension == ".txt")
         return "text/plain";
-    else if(extension == ".jpeg")
-        return "image/jpeg";
     else if(extension == ".gif")
         return "image/gif";
     else if(extension == ".ico")
@@ -292,7 +290,7 @@ int CheckFile(std::string &physicalPath)
         return 500;
     }
     if(S_ISDIR(fileinfo.st_mode))
-        return (IS_DIRECTORY);
+        return (-1);
     if(!S_ISREG(fileinfo.st_mode))
         return 403;
     if(access(physicalPath.c_str(), R_OK) != 0)
@@ -303,8 +301,9 @@ int CheckFile(std::string &physicalPath)
 
 int ReadFile(const std::string &physicalPath ,std ::string &body)
 {
-    
-    int fd = open(physicalPath.c_str(), O_RDONLY | O_NOFOLLOW);
+    // update ca tomorrow
+
+    int fd = open(physicalPath.c_str(), O_RDONLY | O_NOFOLLOW );
 
     if (fd == -1)
     {
@@ -520,7 +519,7 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
 
     int status = CheckFile(physicalPath);
     
-    if(status == IS_DIRECTORY)
+    if(status == -1)
     {   
         if(rawPath.empty() || rawPath[rawPath.size() - 1] != '/')
         {
@@ -574,7 +573,7 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
         
             return response;
         }
-        else if (status == IS_DIRECTORY)
+        else if (status == -1)
             return BuildErrorResponse(403);
         else
             return BuildErrorResponse(status);
@@ -850,7 +849,38 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,s
 }
 
 
+// Httpresponse BuildeDeleteResponse(HttpRequest &req,std::string &root,std::string &location)
+// {
 
+// }
+
+
+Httpresponse handleResponse(int &status, HttpRequest &req,
+    ServerConfig &serv)
+{
+    Httpresponse response;
+
+    if (serv.locations.empty())
+        return BuildErrorResponse(500);
+
+    LocationConfig &location = serv.locations[0];
+
+    if (req.requestLine.Method == "GET")
+        return BuildGetResponse(location.root, location.path,
+            req.requestLine, location.autoIndex);
+
+    if (req.requestLine.Method == "POST")
+        return BuildPostResponse(req, location.uploadDirectory,
+            location.path);
+
+    if (req.requestLine.Method == "DELETE")
+    {
+        std::cout << "Attention: rah mazal matbuldat\n";
+        return BuildErrorResponse(501);
+    }
+
+    return BuildErrorResponse(405);
+}
 
 
 >>>>>>> origin/main
