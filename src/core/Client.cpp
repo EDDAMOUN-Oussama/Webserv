@@ -42,7 +42,7 @@ void Client::setOutput(const std::string &res)
     _sent = 0;
 }
 
-const std::string &Client::getInput() const
+std::string &Client::getInput()
 {
     return _inbuf;
 }
@@ -74,3 +74,4 @@ void Client::updateActivity()
 }
 
 Client::~Client() {}
+

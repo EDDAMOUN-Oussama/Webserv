@@ -6,20 +6,22 @@
 class RequestParser
 {
     private:
+        size_t bodyLimit;
         std::string TrimOWS( const std::string &value);
         int checkHeaderNameEquals( std::string &name1, const std::string &name2);
-        int countHeader( HttpRequest &request,  const std::string &name);
+        int countHeader( ParsedRequest &request,  const std::string &name);
         
         public:
-        HttpHeader  *FindHeader(HttpRequest &request, const std::string &searchName);
-        int ParseRequest(std::string &req, HttpRequest &request,size_t &pos);
+        explicit RequestParser(size_t limit = MAX_BODY) : bodyLimit(limit) {}
+        HttpHeader  *FindHeader(ParsedRequest &request, const std::string &searchName);
+        int ParseRequest(std::string &req, ParsedRequest &request,size_t &pos);
         int  ParseRequestline( std::string &req, HttpRequestLine &line ,size_t &index);
-        int ParseRequestHeader( std::string &req,HttpHeader &header,HttpRequest &request,size_t &pos);
+        int ParseRequestHeader( std::string &req,HttpHeader &header,ParsedRequest &request,size_t &pos);
         int IsValidHeaderName(std::string name);
-        int ParseHeaders(std::string &req, HttpRequest &request, size_t &pos);
-        int ValidateHeaders(HttpRequest &request,unsigned long &Length);
-        int ParseBody(std::string &req,HttpRequest &request,size_t &pos, unsigned long &Length);
-        int ParseBodyWithChunked(std::string& req,HttpRequest &request, size_t &pos);
+        int ParseHeaders(std::string &req, ParsedRequest &request, size_t &pos);
+        int ValidateHeaders(ParsedRequest &request,unsigned long &Length);
+        int ParseBody(std::string &req,ParsedRequest &request,size_t &pos, unsigned long &Length);
+        int ParseBodyWithChunked(std::string& req,ParsedRequest &request, size_t &pos);
 };
 
 #endif

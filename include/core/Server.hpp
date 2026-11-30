@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Client.hpp"
+#include "cgi/CgiHandler.hpp"
 #include <map>
 #include <vector>
 #include <poll.h>
@@ -33,10 +34,13 @@ class Server {
         bool handleWrite(size_t i);
         bool handleRead(size_t i);
         void checkTimeouts();
-        std::string buildResponse(const Client& c);
+        std::map<int, CgiHandler*> _jobs;
+        std::vector<CgiHandler*> _cancelled;
+        void advanceJobs(const std::map<int, short> &events);
     public:
         Server(std::vector<ServerConfig> servers);
         ~Server();
         bool init();
         void run();
 };
+

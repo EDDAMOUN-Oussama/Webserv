@@ -25,13 +25,14 @@ struct Httpresponse
 };
 
 
-Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpRequestLine & request, bool autoindex); 
-std::string BuildResponse(Httpresponse &response);
-std::string GenerateAutoindex(const std::string &physicalPath);
-Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location);
-Httpresponse BuildErrorResponse(int statusCode);
-std::string reasonPhrase(int statusCode);
-void AddHeader(Httpresponse &response, const std::string &name, const std::string &value);
-void SetContentLength(Httpresponse &response);
-void SetBody(Httpresponse &response, const std::string &body);
+#include "cgi/CgiTaskBuilder.hpp"
+#include "shared/RequestOutcome.hpp"
+
+RequestOutcome handleResponse(ParsedRequest &req, const ServerConfig &serv,
+                              const CgiRequestContext &peer);
+RequestOutcome httpError(int code, const ServerConfig &serv);
+std::string serializeHttp(const HttpResponse &response);
+ParseStatus handleInput(std::string &buffer, const ServerConfig &server,
+                        const CgiRequestContext &peer, RequestOutcome &out,
+                        size_t &consumed);
 #endif

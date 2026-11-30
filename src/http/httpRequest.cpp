@@ -39,6 +39,10 @@ int RequestParser::ParseRequestline( std::string &req, HttpRequestLine &line ,si
     if(line.Target[0] != '/')
         return -1;
 
+    for (size_t i = 0; i < line.Target.size(); ++i) {
+        unsigned char c = line.Target[i];
+        if (c <= 32 || c == 127 || c == '#') return -1;
+    }
     size_t pospath = line.Target.find('?');
     if(pospath != std::string::npos)
     {
@@ -97,10 +101,10 @@ bool IsValidatePort(const std::string& port)
         if(!std::isdigit(static_cast<unsigned char>(port[i])))
             return false;
     }
-    return(std::stoi(port.c_str()) <= 65535);    
+    return(std::strtoul(port.c_str(), NULL, 10) <= 65535);    
 }
 
-int RequestParser::ParseRequestHeader( std::string &req,HttpHeader &header,HttpRequest &request,size_t &pos)
+int RequestParser::ParseRequestHeader( std::string &req,HttpHeader &header,ParsedRequest &request,size_t &pos)
 {
         size_t secondpos = req.find("\r\n",pos);
         if(secondpos == std::string::npos)
@@ -119,7 +123,7 @@ int RequestParser::ParseRequestHeader( std::string &req,HttpHeader &header,HttpR
         if(IsValidHeaderName(header.name) != 1)
             return -1;
         header.value = TrimOWS(line.substr(colon + 1));
-        size_t findportpos = header.value.find(':');
+
 
          // Tous les headers : pas de caractères de contrôle (sauf \t)
         for (size_t i = 0; i < header.value.size(); i++)
@@ -158,7 +162,7 @@ int RequestParser::ParseRequestHeader( std::string &req,HttpHeader &header,HttpR
     return 1;
 }
 
-int RequestParser::ParseHeaders(std::string &req, HttpRequest &request, size_t &pos)
+int RequestParser::ParseHeaders(std::string &req, ParsedRequest &request, size_t &pos)
 {
     while(true)
     {
@@ -195,7 +199,7 @@ int RequestParser::checkHeaderNameEquals( std::string &name1, const std::string 
 
     return 1;
 }
-HttpHeader  *RequestParser::FindHeader(HttpRequest &request, const std::string &searchName)
+HttpHeader  *RequestParser::FindHeader(ParsedRequest &request, const std::string &searchName)
 {
     for(size_t i = 0; i  < request.headers.size();i++)
     {
@@ -206,7 +210,7 @@ HttpHeader  *RequestParser::FindHeader(HttpRequest &request, const std::string &
 
     return NULL;
 }
-int RequestParser::countHeader( HttpRequest &request,  const std::string &name)
+int RequestParser::countHeader( ParsedRequest &request,  const std::string &name)
 {
     int count  = 0 ;
     for(size_t i = 0; i < request.headers.size();i++)
@@ -218,7 +222,7 @@ int RequestParser::countHeader( HttpRequest &request,  const std::string &name)
 }
 
 
-int RequestParser::ValidateHeaders(HttpRequest &request,unsigned long &Length)
+int RequestParser::ValidateHeaders(ParsedRequest &request,unsigned long &Length)
 {
     request.chunked = false;
     Length = 0;
@@ -259,11 +263,10 @@ int RequestParser::ValidateHeaders(HttpRequest &request,unsigned long &Length)
             if(!std::isdigit(static_cast<unsigned char>(ContentLength->value[i])))
                 return 400;
         }
-        if(ContentLength->value.size() > 10)
-            return 413;
+        errno = 0;
         Length = std::strtoul(ContentLength->value.c_str(),NULL,10);
         
-        if(Length > MAX_BODY)
+        if(errno == ERANGE || Length > bodyLimit)
             return 413;
     }
     if(request.requestLine.Method =="POST" && nbCL == 0 && transferEncoding == NULL)
@@ -274,7 +277,7 @@ int RequestParser::ValidateHeaders(HttpRequest &request,unsigned long &Length)
 
 /*------------------Parsing Body without chunked--------------------*/
 
-int RequestParser::ParseBody(std::string &req,HttpRequest &request,size_t &pos, unsigned long &Length)
+int RequestParser::ParseBody(std::string &req,ParsedRequest &request,size_t &pos, unsigned long &Length)
 {
     if(pos > req.size())
         return -1;
@@ -296,7 +299,7 @@ int RequestParser::ParseBody(std::string &req,HttpRequest &request,size_t &pos, 
 
 /*------------------Parsing Body with chunked--------------------*/
 
-int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, size_t &pos)
+int RequestParser::ParseBodyWithChunked(std::string& req,ParsedRequest &request, size_t &pos)
 {
     std::string tempbody = "";
     size_t cursor = pos;
@@ -304,6 +307,8 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
     while(true)
     {
         size_t pos1 =  req.find("\r\n",cursor);
+        if ((pos1 == std::string::npos ? req.size() : pos1) - cursor > MAX_REQUEST_LINE)
+            return -1;
         if(pos1 == std::string::npos)
             return 0;
 
@@ -320,14 +325,17 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
         }
         unsigned long chunk_size_number = std::strtoul(chunk_size.c_str(),NULL,16);
         cursor = pos1 + 2;
-        if(tempbody.size() > MAX_BODY || chunk_size_number > MAX_BODY - tempbody.size())
+        if(tempbody.size() > bodyLimit || chunk_size_number > bodyLimit - tempbody.size())
             return -2;
 
         if(chunk_size_number == 0)
         {
+            size_t start = cursor;
             while(true)
             {
                 size_t end = req.find("\r\n",cursor);
+                if ((end == std::string::npos ? req.size() : end) - start > MAX_HEADERS)
+                    return -1;
                 if(end == std::string::npos)
                     return 0;
 
@@ -362,9 +370,9 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
 
 /*------------------Request Parsed Done--------------------*/
 
-int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &pos)
+int  RequestParser::ParseRequest(std::string &req, ParsedRequest &request,size_t &pos)
 {
-    request = HttpRequest();
+    request = ParsedRequest();
     pos = 0;
 
     if(req.find("\r\n") == std::string::npos && req.size() > MAX_REQUEST_LINE)
@@ -415,11 +423,12 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
             return 0;
         if(chunkedbody == -2)
             return 413;
-        if(chunkedbody < -1)
+        if(chunkedbody < 0)
             return 400;
     }
 
     return 1;
 }
+
 
 

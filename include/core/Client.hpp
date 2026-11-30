@@ -23,7 +23,7 @@ class Client {
         bool recvData();
 
         void setOutput(const std::string& res);
-        const std::string& getInput() const;
+        std::string& getInput();
 
         bool hasFullReq() const;
         bool isDoneSending() const;
@@ -32,3 +32,4 @@ class Client {
         void updateActivity();
         ~Client();
 };
+

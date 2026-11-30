@@ -23,14 +23,10 @@ struct HttpRequestLine
     std::string Version;
 };
 
-struct HttpHeader
-{
-    std::string name;
-    std::string value;
-};
+#include "shared/HttpTypes.hpp"
 
 
-struct HttpRequest
+struct ParsedRequest
 {
     HttpRequestLine requestLine;
     std::vector<HttpHeader> headers;
@@ -39,7 +35,7 @@ struct HttpRequest
     bool chunked;
     std::string body;
 
-    HttpRequest() : chunked(false) {}
+    ParsedRequest() : chunked(false) {}
 };
 // // 0 = incomplet, 1 = OK, >= 400 = code d'erreur HTTP
 
