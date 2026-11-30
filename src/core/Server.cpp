@@ -10,7 +10,7 @@ int Server::createListner(int k)
 	int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (socket_fd == -1)
 	{
-		perror("socket!");
+		std::cerr << "socket error!\n";
 		return -1;
 	}
 
@@ -18,25 +18,31 @@ int Server::createListner(int k)
 	if (setsockopt(socket_fd, SOL_SOCKET, SO_REUSEADDR,
 				   &enabled, sizeof(enabled)) == -1)
 	{
-		perror("setsockopt!");
+		std::cerr << "setsockopt error!\n";
 		close(socket_fd);
 		return -1;
 	}
 
 	struct sockaddr_in address = {};
 	address.sin_family = AF_INET;
-	address.sin_addr.s_addr = htonl(INADDR_ANY);
+	if (_hosts[k].empty() || _hosts[k] == "0.0.0.0")
+		address.sin_addr.s_addr = htonl(INADDR_ANY);
+	else if (inet_pton(AF_INET, _hosts[k].c_str(), &address.sin_addr) != 1) {
+		std::cerr << "Invalid Host: " << _hosts[k] << std::endl;
+		close(socket_fd);
+		return -1;
+	}
 	address.sin_port = htons(_ports[k]);
 
 	if (bind(socket_fd, (sockaddr *)&address, sizeof(address)) < 0)
 	{
-		perror("bind!");
+		std::cerr << "binding error!\n";
 		close(socket_fd);
 		return -1;
 	}
 	if (listen(socket_fd, SOMAXCONN) < 0)
 	{
-		perror("listen!");
+		std::cerr << "listen error!\n";
 		close(socket_fd);
 		return -1;
 	}
@@ -167,10 +173,7 @@ bool Server::init()
 	{
 		int fd = createListner(k);
 		if (fd < 0)
-		{
-			perror("create listner!");
 			return false;
-		}
 		_listners.push_back(fd);
 		_listnerToServer[fd] = k;
 		p.fd = fd;
@@ -211,7 +214,7 @@ void Server::run()
 	}
 }
 
-Server::Server(std::vector<ServerConfig> servers) : _servers(servers) {
+Server::Server(const std::vector<ServerConfig>& servers) : _servers(servers) {
 	for (size_t i = 0; i < servers.size(); i++)
 	{
 		_ports.push_back(servers[i].port);

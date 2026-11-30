@@ -35,7 +35,7 @@ class Server {
         void checkTimeouts();
         std::string buildResponse(const Client& c);
     public:
-        Server(std::vector<ServerConfig> servers);
+        Server(const std::vector<ServerConfig>& servers);
         ~Server();
         bool init();
         void run();
