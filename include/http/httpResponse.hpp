@@ -12,8 +12,7 @@
 #include <dirent.h>
 #include "httpRequest.hpp"
 #include "requestparser.hpp"
-
-#define IS_DIRECTORY -1
+#include "../shared/ConfigTypes.hpp"
 
 struct Httpresponse
 {
@@ -24,7 +23,7 @@ struct Httpresponse
     std::string body;
 };
 
-
+Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
 Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpRequestLine & request, bool autoindex); 
 std::string BuildResponse(Httpresponse &response);
 std::string GenerateAutoindex(const std::string &physicalPath);

@@ -1,4 +1,5 @@
 #include "../../include/http/httpResponse.hpp"
+#include "../shared/ConfigTypes.hpp"
 
 std::string reasonPhrase(int statusCode)
 {
