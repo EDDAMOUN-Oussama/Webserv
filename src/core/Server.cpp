@@ -27,7 +27,8 @@ int Server::createListner(int k)
 	address.sin_family = AF_INET;
 	if (_hosts[k].empty() || _hosts[k] == "0.0.0.0")
 		address.sin_addr.s_addr = htonl(INADDR_ANY);
-	else if (inet_pton(AF_INET, _hosts[k].c_str(), &address.sin_addr) != 1) {
+	else if (inet_pton(AF_INET, _hosts[k].c_str(), &address.sin_addr) != 1)
+	{
 		std::cerr << "Invalid Host: " << _hosts[k] << std::endl;
 		close(socket_fd);
 		return -1;
@@ -85,22 +86,22 @@ void Server::acceptClient(int listnerFd)
 	_fds.push_back(np);
 }
 
-std::string Server::buildResponse(const Client &c)
-{
-	(void)c;
-	std::string body(5 * 1024 * 1024, 'a');
-	std::ostringstream oss;
-	oss << body.size();
-	std::string response =
-		"HTTP/1.1 200 OK\r\n"
-		"Content-Type: text/plain\r\n"
-		"Connection: close\r\n"
-		"Content-Length: " +
-		oss.str() + "\r\n"
-					"\r\n" +
-		body;
-	return response;
-}
+// std::string Server::buildResponse(const Client &c)
+// {
+// 	(void)c;
+// 	std::string body(5 * 1024 * 1024, 'a');
+// 	std::ostringstream oss;
+// 	oss << body.size();
+// 	std::string response =
+// 		"HTTP/1.1 200 OK\r\n"
+// 		"Content-Type: text/plain\r\n"
+// 		"Connection: close\r\n"
+// 		"Content-Length: " +
+// 		oss.str() + "\r\n"
+// 					"\r\n" +
+// 		body;
+// 	return response;
+// }
 
 bool Server::handleRead(size_t i)
 {
@@ -111,27 +112,23 @@ bool Server::handleRead(size_t i)
 		closeClient(i);
 		return true;
 	}
-	else if (c.hasFullReq()) {
-		size_t index = _listnerToServer[c.getListnerFd()];
-		printf("---->%d\n", _servers[index].port);
-		c.setOutput(buildResponse(c));
-		_fds[i].events = POLLOUT;
-	}
-	// std::string rawReq = c.getInput();
-	// HttpRequest req;
-	// size_t pos = 0;
-	// RequestParser parser;
-	// int rc = parser.ParseRequest(rawReq, req, pos);
-	// if (rc != 1)
-	// 	return false;
-	// std::ostringstream oss;
-	// oss << rc;
-	// std::string body = "parser result: " + oss.str() + "\n";
-	// std::ostringstream len;
-	// len << body.size();
-	// c.setOutput("HTTP/1.1 200 OK\r\nContent-Length: " + len.str() +
-	// 			"\r\nConnection: close\r\n\r\n" + body);
-	
+	// else if (c.hasFullReq()) {
+	// 	size_t index = _listnerToServer[c.getListnerFd()];
+	// 	printf("---->%d\n", _servers[index].port);
+	// 	c.setOutput(buildResponse(c));
+	// }
+	std::string rawReq = c.getInput();
+	HttpRequest req;
+	Httpresponse res;
+	size_t pos = 0;
+	RequestParser parser;
+	size_t idx = _listnerToServer[c.getListnerFd()];
+	int rc = parser.ParseRequest(rawReq, req, pos);
+	if (rc != 1)
+		return false;
+	res = handleResponse(rc, req, _servers[idx]);
+	c.setOutput(BuildResponse(res));
+	_fds[i].events = POLLOUT;
 	return false;
 }
 
@@ -214,7 +211,8 @@ void Server::run()
 	}
 }
 
-Server::Server(const std::vector<ServerConfig>& servers) : _servers(servers) {
+Server::Server(const std::vector<ServerConfig> &servers) : _servers(servers)
+{
 	for (size_t i = 0; i < servers.size(); i++)
 	{
 		_ports.push_back(servers[i].port);

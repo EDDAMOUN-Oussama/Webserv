@@ -33,7 +33,7 @@ class Server {
         bool handleWrite(size_t i);
         bool handleRead(size_t i);
         void checkTimeouts();
-        std::string buildResponse(const Client& c);
+        // std::string buildResponse(const Client& c);
     public:
         Server(const std::vector<ServerConfig>& servers);
         ~Server();
