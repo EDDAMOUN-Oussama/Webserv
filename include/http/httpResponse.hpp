@@ -23,6 +23,7 @@ struct Httpresponse
     std::string body;
 };
 
+
 Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
 Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpRequestLine & request, bool autoindex); 
 std::string BuildResponse(Httpresponse &response);
