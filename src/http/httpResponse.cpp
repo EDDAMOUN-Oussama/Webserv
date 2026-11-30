@@ -681,7 +681,6 @@ bool isPathInsideLocation(std::string &path, std::string &location)
     return path[location.size()] == '/';
 }
 
-<<<<<<< HEAD
 
 // httpResponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location)
 // {
@@ -720,7 +719,6 @@ bool isPathInsideLocation(std::string &path, std::string &location)
 //         return BuildErrorResponse(403);
 
 //     std::string filePath = upload_store + "/" + filename;
-=======
 bool HasDotSegment(const std::string &path)
 {
     size_t start = 0;
@@ -800,7 +798,6 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,s
     
     if(!NoSymlinkInPath(".",upload_store))
         return BuildErrorResponse(400);
->>>>>>> origin/main
 
     
 //     int fd  = -1;
