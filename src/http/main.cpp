@@ -4,7 +4,7 @@
 #include "../../include/shared/ConfigTypes.hpp"
 int main()
 {
-                std::string req = "GET /site/index.html HTTP/1.1\r\n"
+                std::string req = "GET /site/ HTTP/1.1\r\n"
                                   "Host: localhost:8080\r\n"
                                   "Content-Type: text/plain\r\n"
                                   "Content-Length: 12\r\n"
@@ -54,7 +54,6 @@ int main()
 
 
     serv.root = "../../www";
-
     location.root = "../../www";
     location.path = "/"; 
     location.uploadDirectory = "/tmp/www";
