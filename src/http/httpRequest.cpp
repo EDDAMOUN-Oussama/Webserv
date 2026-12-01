@@ -97,7 +97,7 @@ bool IsValidatePort(const std::string& port)
         if(!std::isdigit(static_cast<unsigned char>(port[i])))
             return false;
     }
-    return(std::stoi(port.c_str()) <= 65535);    
+    return(std::atoi(port.c_str()) <= 65535);    
 }
 
 int RequestParser::ParseRequestHeader( std::string &req,HttpHeader &header,HttpRequest &request,size_t &pos)
@@ -119,7 +119,6 @@ int RequestParser::ParseRequestHeader( std::string &req,HttpHeader &header,HttpR
         if(IsValidHeaderName(header.name) != 1)
             return -1;
         header.value = TrimOWS(line.substr(colon + 1));
-        size_t findportpos = header.value.find(':');
 
          // Tous les headers : pas de caractères de contrôle (sauf \t)
         for (size_t i = 0; i < header.value.size(); i++)

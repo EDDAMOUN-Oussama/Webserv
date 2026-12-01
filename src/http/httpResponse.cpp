@@ -1,4 +1,5 @@
 #include "../../include/http/httpResponse.hpp"
+#include "../../include/shared/ConfigTypes.hpp"
 
 std::string reasonPhrase(int statusCode)
 {
@@ -938,6 +939,7 @@ LocationConfig *selectlocation(std::string &path,ServerConfig &serv)
 Httpresponse handleResponse(int &status, HttpRequest &req,
     ServerConfig &serv)
 {
+    (void)status;
     Httpresponse response;
 
     if (serv.locations.empty())
