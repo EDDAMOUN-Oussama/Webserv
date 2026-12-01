@@ -8,14 +8,16 @@
 class Client {
     private:
         int _fd;
+        int _listnerFd;
         std::string _inbuf;
         std::string _outbuf;
         size_t _sent;
         time_t _lastActivity;
     public:
         Client();
-        explicit Client(int fd);
+        explicit Client(int fd, int listnerFd);
         int getFd() const;
+        int getListnerFd() const;
 
         bool sendData();
         bool recvData();

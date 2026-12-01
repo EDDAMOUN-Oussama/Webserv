@@ -363,7 +363,7 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
 
 int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &pos)
 {
-    request = HttpRequest();
+    // request = HttpRequest();
     pos = 0;
 
     if(req.find("\r\n") == std::string::npos && req.size() > MAX_REQUEST_LINE)
