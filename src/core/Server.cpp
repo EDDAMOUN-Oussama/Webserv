@@ -5,12 +5,12 @@ static void setNonBlocking(int fd)
 	fcntl(fd, F_SETFL, O_NONBLOCK);
 }
 
-int Server::createListner(int port)
+int Server::createListner(int k)
 {
 	int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (socket_fd == -1)
 	{
-		perror("socket!");
+		std::cerr << "socket error!\n";
 		return -1;
 	}
 
@@ -18,30 +18,37 @@ int Server::createListner(int port)
 	if (setsockopt(socket_fd, SOL_SOCKET, SO_REUSEADDR,
 				   &enabled, sizeof(enabled)) == -1)
 	{
-		perror("setsockopt!");
+		std::cerr << "setsockopt error!\n";
 		close(socket_fd);
 		return -1;
 	}
 
 	struct sockaddr_in address = {};
 	address.sin_family = AF_INET;
-	address.sin_addr.s_addr = htonl(INADDR_ANY);
-	address.sin_port = htons(port);
+	if (_hosts[k].empty() || _hosts[k] == "0.0.0.0")
+		address.sin_addr.s_addr = htonl(INADDR_ANY);
+	else if (inet_pton(AF_INET, _hosts[k].c_str(), &address.sin_addr) != 1)
+	{
+		std::cerr << "Invalid Host: " << _hosts[k] << std::endl;
+		close(socket_fd);
+		return -1;
+	}
+	address.sin_port = htons(_ports[k]);
 
 	if (bind(socket_fd, (sockaddr *)&address, sizeof(address)) < 0)
 	{
-		perror("bind!");
+		std::cerr << "binding error!\n";
 		close(socket_fd);
 		return -1;
 	}
 	if (listen(socket_fd, SOMAXCONN) < 0)
 	{
-		perror("listen!");
+		std::cerr << "listen error!\n";
 		close(socket_fd);
 		return -1;
 	}
 	setNonBlocking(socket_fd);
-	printf("server listening on port %d...\n", port);
+	std::cout << "server listening on " << _hosts[k] << ':' << _ports[k] << "..." << std::endl;
 	return socket_fd;
 }
 
@@ -70,7 +77,7 @@ void Server::acceptClient(int listnerFd)
 		return;
 	}
 	printf("client connected!, fd = %d\n", client_fd);
-	_clients[client_fd] = Client(client_fd);
+	_clients[client_fd] = Client(client_fd, listnerFd);
 	setNonBlocking(client_fd);
 	pollfd np;
 	np.fd = client_fd;
@@ -78,6 +85,23 @@ void Server::acceptClient(int listnerFd)
 	np.revents = 0;
 	_fds.push_back(np);
 }
+
+// std::string Server::buildResponse(const Client &c)
+// {
+// 	(void)c;
+// 	std::string body(5 * 1024 * 1024, 'a');
+// 	std::ostringstream oss;
+// 	oss << body.size();
+// 	std::string response =
+// 		"HTTP/1.1 200 OK\r\n"
+// 		"Content-Type: text/plain\r\n"
+// 		"Connection: close\r\n"
+// 		"Content-Length: " +
+// 		oss.str() + "\r\n"
+// 					"\r\n" +
+// 		body;
+// 	return response;
+// }
 
 bool Server::handleRead(size_t i)
 {
@@ -88,22 +112,21 @@ bool Server::handleRead(size_t i)
 		closeClient(i);
 		return true;
 	}
-	else if (c.hasFullReq())
-	{
-		std::string body(5 * 1024 * 1024, 'a');
-		std::ostringstream oss;
-		oss << body.size();
-		std::string response =
-			"HTTP/1.1 200 OK\r\n"
-			"Content-Type: text/plain\r\n"
-			"Connection: close\r\n"
-			"Content-Length: " +
-			oss.str() + "\r\n"
-						"\r\n" +
-			body;
-		c.setOutput(response);
-		_fds[i].events = POLLOUT;
-	}
+	// else if (c.hasFullReq()) {
+	// 	size_t index = _listnerToServer[c.getListnerFd()];
+	// 	printf("---->%d\n", _servers[index].port);
+	// 	c.setOutput(buildResponse(c));
+	// }
+	std::string rawReq = c.getInput();
+	HttpRequest req;
+	Httpresponse res;
+	size_t pos = 0;
+	RequestParser parser;
+	size_t idx = _listnerToServer[c.getListnerFd()];
+	int rc = parser.ParseRequest(rawReq, req, pos);
+	res = handleResponse(rc, req, _servers[idx]);
+	c.setOutput(BuildResponse(res));
+	_fds[i].events = POLLOUT;
 	return false;
 }
 
@@ -131,8 +154,6 @@ void Server::checkTimeouts()
 	}
 }
 
-Server::Server(const std::vector<int> &ports) : _ports(ports) {}
-
 Server::~Server()
 {
 	for (size_t l = 0; l < _fds.size(); l++)
@@ -145,13 +166,11 @@ bool Server::init()
 
 	for (size_t k = 0; k < _ports.size(); k++)
 	{
-		int fd = createListner(_ports[k]);
+		int fd = createListner(k);
 		if (fd < 0)
-		{
-			perror("create listner!");
 			return false;
-		}
 		_listners.push_back(fd);
+		_listnerToServer[fd] = k;
 		p.fd = fd;
 		p.events = POLLIN;
 		p.revents = 0;
@@ -187,5 +206,14 @@ void Server::run()
 				i--;
 		}
 		checkTimeouts();
+	}
+}
+
+Server::Server(const std::vector<ServerConfig> &servers) : _servers(servers)
+{
+	for (size_t i = 0; i < servers.size(); i++)
+	{
+		_ports.push_back(servers[i].port);
+		_hosts.push_back(servers[i].host);
 	}
 }

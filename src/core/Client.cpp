@@ -2,11 +2,15 @@
 
 Client::Client() : _fd(-1), _sent(0), _lastActivity(time(NULL)) {}
 
-Client::Client(int fd) : _fd(fd), _sent(0), _lastActivity(time(NULL)) {}
+Client::Client(int fd, int listnerFd) : _fd(fd), _listnerFd(listnerFd), _sent(0), _lastActivity(time(NULL)) {}
 
 int Client::getFd() const
 {
     return _fd;
+}
+
+int Client::getListnerFd() const {
+    return _listnerFd;
 }
 
 bool Client::sendData()
