@@ -9,7 +9,8 @@ int main()
                                   "Content-Type: text/plain\r\n"
                                   "Content-Length: 12\r\n"
                                   "\r\n"
-                                  "hello world!\r\n";
+                                  "hello world!\r\n"
+                                  "\r\n";
                                  
 
 
@@ -55,7 +56,7 @@ int main()
 
     serv.root = "../../www";
     location.root = "../../www";
-    location.path = "/"; 
+    location.path = "/site"; 
     location.uploadDirectory = "/tmp/www";
     location.autoIndex = false;
 

@@ -15,29 +15,29 @@ class LocationConfig
 public:
     std::string path;
     std::string root;
-    std::string indexFile;
+    // std::string indexFile; 
     bool autoIndex;
-    std::vector<std::string> methods;
-    int redirectStatus;
-    std::string redirectTarget;
-    bool uploadEnabled;
+    // std::vector<std::string> methods;
+    // int redirectStatus;
+    // std::string redirectTarget;
+    // bool uploadEnabled;
     std::string uploadDirectory;
-    std::map<std::string, std::string> cgiByExtension;
+    // std::map<std::string, std::string> cgiByExtension;
 
-    LocationConfig();
+    // LocationConfig();
 };
 
 class ServerConfig
 {
 public:
-    std::string host;
-    unsigned short port;
+    // std::string host;
+    // unsigned short port;
     std::string root;
-    std::size_t maxBodySize;
-    std::map<int, std::string> errorPages;
+    // std::size_t maxBodySize;
+    // std::map<int, std::string> errorPages;
     std::vector<LocationConfig> locations;
 
-    ServerConfig();
+    // ServerConfig();
 };
 
 #endif

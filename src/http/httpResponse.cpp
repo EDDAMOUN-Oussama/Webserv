@@ -116,31 +116,6 @@ std::string BuildResponse(Httpresponse &response)
     return result;
 }
 
-std::string GetErrorResponse(int Status)
-{
-    switch(Status)
-    {
-        case 400:
-            return "Bad Request";
-        case 403:
-            return "Forbidden";
-        case 404:
-            return "Not Found";
-        case 405:
-            return "Method Not Allowed";
-        case 413:
-            return "Content Too Large";
-        case 500:
-            return "Internal Server Error";
-        case 501:
-            return "Not Implemented";
-        case 502:
-            return "Bad Gateway";
-        default:
-            return "Error";
-
-    }
-}
 Httpresponse BuildErrorResponse(int statusCode)
 {
     Httpresponse response;
@@ -148,6 +123,7 @@ Httpresponse BuildErrorResponse(int statusCode)
 
     response.version = "HTTP/1.1";
     response.statusCode = statusCode;
+    
     oss << response.statusCode;
     response.reasonPhrase =reasonPhrase(statusCode);
     
