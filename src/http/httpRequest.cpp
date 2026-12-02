@@ -403,7 +403,7 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
     {
         int body = ParseBody(req,request,pos,Length);
         if(body == 1)
-            return 400;
+            return 1;
         if(body == 0)
             return 0;
         if(body < 0)
@@ -416,7 +416,7 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
             return 0;
         if(chunkedbody == -2)
             return 413;
-        if(chunkedbody < -1)
+        if(chunkedbody < 0)
             return 400;
     }
 
