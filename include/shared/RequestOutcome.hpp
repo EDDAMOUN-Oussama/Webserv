@@ -2,7 +2,7 @@
 #ifndef REQUESTOUTCOME_HPP
 #define REQUESTOUTCOME_HPP
 
-#include "shared/HttpTypes.hpp"
+#include "../http/httpResponse.hpp"
 #include "shared/CgiTypes.hpp"
 
 /*
@@ -45,7 +45,7 @@ class RequestOutcome
 {
     public:
         OutcomeKind kind;
-        HttpResponse response;
+        Httpresponse response;
         CgiTask cgiTask;
 
         RequestOutcome();

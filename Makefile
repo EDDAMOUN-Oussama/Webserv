@@ -12,7 +12,6 @@ SRC = src/main.cpp \
       src/config/ListenEndpoint.cpp \
       src/config/Router.cpp \
       src/shared/ConfigTypes.cpp \
-      src/shared/HttpTypes.cpp \
       src/shared/CgiTypes.cpp \
       src/shared/RequestOutcome.cpp \
       src/cgi/CgiManager.cpp \
