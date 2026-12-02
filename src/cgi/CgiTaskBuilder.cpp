@@ -89,15 +89,15 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
     if (context.scriptPath.empty() || context.scriptPath[0] != '/' ||
         context.scriptName.empty() || context.scriptName[0] != '/' ||
         (!context.pathInfo.empty() && context.pathInfo[0] != '/') ||
-        request.path != context.scriptName + context.pathInfo ||
+        request.requestLine.path != context.scriptName + context.pathInfo ||
         context.remoteAddress.empty() ||
         !isSafeVariable(context.scriptPath) ||
         !isSafeVariable(context.scriptName) ||
         !isSafeVariable(context.pathInfo) ||
         !isSafeVariable(context.remoteAddress) ||
         !isSafeVariable(context.serverName) ||
-        !isSafeVariable(request.target) ||
-        !isSafeVariable(request.query))
+        !isSafeVariable(request.requestLine.Target) ||
+        !isSafeVariable(request.requestLine.Query))
     {
         error = "Invalid CGI request context or unchecked script path";
         return (false);
@@ -151,13 +151,13 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
 
     addVariable(result, "GATEWAY_INTERFACE", "CGI/1.1");
     addVariable(result, "SERVER_SOFTWARE", "webserv");
-    addVariable(result, "REQUEST_METHOD", request.method);
-    addVariable(result, "REQUEST_URI", request.target);
+    addVariable(result, "REQUEST_METHOD", request.requestLine.Method);
+    addVariable(result, "REQUEST_URI", request.requestLine.Target);
     addVariable(result, "SCRIPT_FILENAME", context.scriptPath);
     addVariable(result, "SCRIPT_NAME", context.scriptName);
     addVariable(result, "PATH_INFO", context.pathInfo);
-    addVariable(result, "QUERY_STRING", request.query);
-    addVariable(result, "SERVER_PROTOCOL", request.version);
+    addVariable(result, "QUERY_STRING", request.requestLine.Query);
+    addVariable(result, "SERVER_PROTOCOL", request.requestLine.Version);
     addVariable(result, "SERVER_NAME",
                 context.serverName.empty() ? server.host : context.serverName);
     addVariable(result, "SERVER_PORT", numberString(server.port));
