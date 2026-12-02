@@ -397,7 +397,7 @@ static void testFiles()
     section("4.b CheckFile");
     check("fichier normal -> 200", cf(ROOT + "/hello.txt") == 200);
     check("inexistant -> 404", cf(ROOT + "/missing.txt") == 404);
-    check("dossier -> IS_DIRECTORY", cf(ROOT) == IS_DIRECTORY);
+    check("dossier -> -1", cf(ROOT) == -1);
     check("fichier/x (ENOTDIR) -> 404", cf(ROOT + "/hello.txt/x") == 404);
     if(isRoot())
         info("noperm.txt ignoré : tu lances en root");

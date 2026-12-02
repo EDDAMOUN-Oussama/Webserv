@@ -23,8 +23,8 @@ int main(int argc, char **argv)
         return 1;
     }
     Server server(servers);
-    if (!server.initialize(error)) {
-        std::cerr << "Server error: " << error << std::endl;
+    if (!server.init()) {
+        std::cerr << "Server error" << std::endl;
         return 1;
     }
     server.run();

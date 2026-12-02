@@ -1,9 +1,10 @@
 #include "../../include/http/requestparser.hpp"
 #include "../../include/http/httpRequest.hpp"
 #include "../../include/http/httpResponse.hpp"
+#include "../../include/shared/ConfigTypes.hpp"
 int main()
 {
-                std::string req = "GET /site/index.html HTTP/1.1\r\n"
+                std::string req = "GET /site/ HTTP/1.1\r\n"
                                   "Host: localhost:8080\r\n"
                                   "Content-Type: text/plain\r\n"
                                   "Content-Length: 12\r\n"
@@ -46,32 +47,20 @@ int main()
         
         std::cout << "********************Body************************\n";
         
-        std::cout << request.body <<  std::endl;
+        std::cout << request.body <<  std::endl; 
     }*/
+    ServerConfig serv;
+    LocationConfig location;
 
-    std::string root = "./www";
-    std::string location = "/";
-    std::string upload_store = "/tmp/www";
-    bool autoindex = false;
-    if(request.requestLine.Method =="GET")
-        response = BuildGetResponse(root,location,request.requestLine,autoindex);
-    else if(request.requestLine.Method == "POST")
-        response = BuildPostResponse(request,upload_store,location);
-    else if(request.requestLine.Method == "DELETE")
-    {
-        std::cout << "testDelet\n";
-        response.version = "HTTP/1.1";
-        response.statusCode = status;
-        response.reasonPhrase = reasonPhrase(status);
 
-        AddHeader(response,location,request.requestLine.path);
-        SetBody(response,"File Deleted successfully");
-        SetContentLength(response);
-        BuildResponse(response);
-        // return 1;
-    }
-    else
-        BuildErrorResponse(status);
+    serv.root = "../../www";
+    location.root = "../../www";
+    location.path = "/"; 
+    location.uploadDirectory = "/tmp/www";
+    location.autoIndex = false;
+
+    serv.locations.push_back(location);
+    response = handleResponse(status,request,serv);
     std::cout << BuildResponse(response) << std::endl;
 
     return 0;   

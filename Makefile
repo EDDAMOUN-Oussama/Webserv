@@ -1,6 +1,6 @@
 NAME     = webserv
 CXX      = c++
-CXXFLAGS = -Wall -Wextra -Werror -std=c++98 -Iinclude -MMD -MP
+CXXFLAGS = -Wall -Wextra -Werror -std=c++98 -Iinclude -MMD -MP -g
 
 SRC = src/main.cpp \
       src/config/ConfigLexer.cpp \
@@ -20,7 +20,9 @@ SRC = src/main.cpp \
       src/cgi/CgiTaskBuilder.cpp \
       src/cgi/CgiResponseParser.cpp \
       src/core/Server.cpp \
-      src/core/Client.cpp
+      src/core/Client.cpp \
+      src/http/httpRequest.cpp \
+      src/http/httpResponse.cpp
       
 OBJ = $(SRC:src/%.cpp=build/%.o)
 DEP = $(OBJ:.o=.d)
