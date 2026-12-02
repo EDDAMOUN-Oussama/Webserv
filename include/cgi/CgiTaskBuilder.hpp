@@ -5,7 +5,7 @@
 #include <string>
 #include "shared/CgiTypes.hpp"
 #include "shared/ConfigTypes.hpp"
-#include "shared/HttpTypes.hpp"
+#include "../http/httpRequest.hpp"
 
 /*
 ** Contract between HTTP/Core and CGI, defined and owned by Oussama.

@@ -2,7 +2,7 @@
 #define CGIRESPONSEPARSER_HPP
 
 #include <string>
-#include "shared/HttpTypes.hpp"
+#include "../http/httpResponse.hpp"
 
 // Parses the CGI protocol header block. Hassan's HTTP writer serializes
 // the resulting shared HttpResponse; this class never writes to a socket.
@@ -16,7 +16,7 @@ class CgiResponseParser
         static bool readStatus(const std::string &text, int &statusCode);
 
     public:
-        bool parse(const std::string &raw, HttpResponse &response,
+        bool parse(const std::string &raw, Httpresponse &response,
                    std::string &error) const;
 };
 

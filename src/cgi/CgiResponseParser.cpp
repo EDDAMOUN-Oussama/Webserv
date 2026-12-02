@@ -78,7 +78,7 @@ bool CgiResponseParser::readStatus(const std::string &text, int &statusCode)
 }
 
 bool CgiResponseParser::parse(const std::string &raw,
-                              HttpResponse &response, std::string &error) const
+                              Httpresponse &response, std::string &error) const
 {
     error.clear();
     const std::size_t crlfEnd = raw.find("\r\n\r\n");
@@ -102,7 +102,7 @@ bool CgiResponseParser::parse(const std::string &raw,
         return (false);
     }
 
-    HttpResponse parsed;
+    Httpresponse parsed;
     parsed.body.assign(raw, headerEnd + delimiterSize,
                        raw.size() - headerEnd - delimiterSize);
     parsed.statusCode = 200;
