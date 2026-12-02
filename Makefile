@@ -20,8 +20,7 @@ SRC = src/main.cpp \
       src/cgi/CgiTaskBuilder.cpp \
       src/cgi/CgiResponseParser.cpp \
       src/core/Server.cpp \
-      src/core/EventLoop.cpp \
-      src/core/ClientConnection.cpp
+      src/core/Client.cpp
       
 OBJ = $(SRC:src/%.cpp=build/%.o)
 DEP = $(OBJ:.o=.d)

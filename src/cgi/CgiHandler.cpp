@@ -4,34 +4,18 @@
 #include <signal.h>
 #include <sys/wait.h>
 
-CgiResult::CgiResult()
-    : success(false), timedOut(false), cancelled(false), exitCode(-1),
-      rawOutput(), error()
-{
-}
+CgiResult::CgiResult() : success(false), timedOut(false), cancelled(false), exitCode(-1), rawOutput(), error(){}
 
-CgiHandler::CgiHandler()
-    : _manager(), _task(), _process(), _result(), _started(false),
-      _finished(false), _reaped(false), _waitStatusValid(false),
-      _stopping(false), _killSent(false),
-      _failed(false), _cancelled(false), _timedOut(false),
-      _startedAtMs(0), _stopStartedAtMs(0), _timeoutMs(0),
-      _killGraceMs(1000), _maxOutput(0), _waitStatus(0), _failureReason()
-{
-}
+CgiHandler::CgiHandler(): _manager(), _task(), _process(), _result(), _started(false),  _finished(false), _reaped(false), _waitStatusValid(false),  _stopping(false), _killSent(false),  _failed(false), _cancelled(false), _timedOut(false),  _startedAtMs(0), _stopStartedAtMs(0), _timeoutMs(0),  _killGraceMs(1000), _maxOutput(0), _waitStatus(0), _failureReason(){}
 
 CgiHandler::~CgiHandler()
 {
-    // Emergency best effort only. The normal owner MUST retain the handler
-    // until the child has been reaped via handleCGI().
     if (_process.pid > 0)
         _manager.signalChild(_process, SIGKILL);
     _manager.cleanup(_process);
 }
 
-bool CgiHandler::start(const CgiTask &task, unsigned long nowMs,
-                       unsigned long timeoutMs, std::size_t maxOutput,
-                       std::string &error)
+bool CgiHandler::start(const CgiTask &task, unsigned long nowMs, unsigned long timeoutMs, std::size_t maxOutput, std::string &error)
 {
     error.clear();
     if (_started)
