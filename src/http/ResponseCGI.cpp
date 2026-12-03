@@ -3,29 +3,6 @@
 #include <sstream>
 #include <cctype>
 
-bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
-                CgiTask &task, const std::string &remoteAddress,
-                unsigned short remotePort, int &errorStatus)
-{
-    LocationConfig *location = selectlocation(decodedPath,serv);
-    if(location == NULL)
-        return false;
-    if(location->cgiByExtension.empty())
-        return false;
-    
-    std::string scriptName = "";
-    std::string pathInfo = "";
-
-
-    size_t pos = req.requestLine.path.find(location.cgiByExtension);
-    if(pos == std::string::npos)
-        return false;
-    
-    
-
-
-}
-
 
 
 static std::string ToLower(const std::string &str)
@@ -39,12 +16,150 @@ static std::string ToLower(const std::string &str)
     return result;
 }
 
+bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
+                CgiTask &task, const std::string &remoteAddress,
+                unsigned short remotePort, int &errorStatus)
+{
+    errorStatus = 0;
+        
+    std::string decodedPath;
+
+    if(!UrlDecode(req.requestLine.path,decodedPath))
+    {
+        errorStatus = 400;
+        return false;
+    }
+    
+    LocationConfig *location = selectlocation(decodedPath,srv);
+    if(location == NULL)
+    {
+        errorStatus = 404;
+        return false;
+    }
+
+    if(location->cgiByExtension.empty())
+        return false;
+    
+    std::string interpreter;
+    size_t scriptEnd = std::string::npos; 
+
+    std::map<std::string, std::string>::const_iterator it;
+    for (it = location->cgiByExtension.begin();
+        it != location->cgiByExtension.end(); ++it)
+    {
+        const std::string &ext = it->first;
+        if(ext.empty())
+            continue;
+
+        size_t from = 0;
+        size_t p;
+
+        while ((p = decodedPath.find(ext, from)) != std::string::npos)
+        {
+            size_t end = p + ext.size();
+
+            if (end == decodedPath.size() || decodedPath[end] == '/')
+            {
+                if (scriptEnd == std::string::npos || end < scriptEnd)
+                {
+                    scriptEnd = end;
+                    interpreter = it->second;
+                }
+                break;
+            }
+            from = p + 1;   
+        }
+    }
+
+    if (scriptEnd == std::string::npos)
+            return false;      
+
+    std::string scriptName = decodedPath.substr(0, scriptEnd);
+    std::string pathInfo   = decodedPath.substr(scriptEnd); 
+
+    if(scriptName.empty())
+    {
+        errorStatus =404;
+        return false;
+    }
+    HttpRequestLine scriptRequest = req.requestLine;
+    scriptRequest.path = scriptName;
+    std::string scriptPath = GetFilePath(location->root,location->path,scriptRequest);
+
+    if(scriptPath.empty())
+    {
+        errorStatus = 404;
+        return false;
+    }
+    if(!SecureFilePath(location->root,scriptPath) || !NoSymlinkInPath(location->root,scriptPath))
+    {
+        errorStatus = 403;
+        return false;
+    }
+    int status = CheckFile(scriptPath);
+    if(status != 200)
+    {
+        if(status == -1)
+            errorStatus = 403;
+        else
+            errorStatus = status;
+        return false;
+    }
+
+    task.environment.clear();
+
+    size_t pos = scriptPath.find_last_of('/');
+    if(pos ==std::string::npos)
+    {
+        errorStatus = 403;
+        return false;
+    }
+    task.interpreter = interpreter;
+    task.scriptPath = scriptPath;
+    task.workingDirectory = scriptPath.substr(0,pos);
+    task.stdinBody = req.body;
+
+    task.environment.push_back("GATEWAY_INTERFACE=CGI/1.1");
+    task.environment.push_back("REDIRECT_STATUS=200");
+    task.environment.push_back("REQUEST_METHOD=" + req.requestLine.Method);
+    task.environment.push_back("SCRIPT_NAME=" + scriptName);
+    task.environment.push_back("SCRIPT_FILENAME=" + scriptPath);
+    task.environment.push_back("PATH_INFO=" + pathInfo);
+    task.environment.push_back("QUERY_STRING=" + req.requestLine.Query);
+
+    std::ostringstream convert;
+    convert << req.body.size();
+    task.environment.push_back("CONTENT_LENGTH=" + convert.str());
+    
+    std::string contentType = "";
+    for(size_t i =0; i < req.headers.size();i++)
+    {
+        if(ToLower(req.headers[i].name) == "content-type")
+        {
+            contentType = req.headers[i].value;
+            break;
+        }
+    }
+    task.environment.push_back("CONTENT_TYPE=" + contentType);
+    task.environment.push_back("SERVER_PROTOCOL=" + req.requestLine.Version);
+    task.environment.push_back("REMOTE_ADDR=" + remoteAddress);
+
+    std::ostringstream portStream;
+    portStream << remotePort;
+    task.environment.push_back("REMOTE_PORT=" + portStream.str());
+
+    return true;
+}
+
+
+
+
 static bool ParseCgiStatus(const std::string &value, int &status)
 {
     if (value.size() < 3)
         return false;
 
-    if (!std::isdigit(value[0]) ||
+    if (!std::isdigit(static_cast<unsigned char>value[0]) ||
         !std::isdigit(value[1]) ||
         !std::isdigit(value[2]))
         return false;
@@ -58,6 +173,10 @@ static bool ParseCgiStatus(const std::string &value, int &status)
         return false;
 
     return (status >= 100 && status <= 599);
+}
+static bool StatusHasNoBody(int status)
+{
+    return (status < 200 || status == 204 || status == 304);
 }
 
 Httpresponse BuildCgiResponse(std::string &output)
@@ -109,6 +228,10 @@ Httpresponse BuildCgiResponse(std::string &output)
         std::string value = TrimOWS(line.substr(sepa + 1));
         std::string lowerName = ToLower(name);
 
+        if (value.find('\r') != std::string::npos
+            || value.find('\n') != std::string::npos)
+            return BuildErrorResponse(502);
+
         if (lowerName == "status")
         {
             if (hasStatus || !ParseCgiStatus(value,
@@ -117,16 +240,15 @@ Httpresponse BuildCgiResponse(std::string &output)
 
             hasStatus = true;
         }
-        else if (lowerName == "content-length")
+        else if (lowerName == "content-length" || lowerName == "transfer-encoding" || lowerName == "connection")
         {
-            if (hasContentLength)
-                return BuildErrorResponse(502);
-
-            hasContentLength = true;
+            continue;
         }
         else
         {
-            if (lowerName == "location")
+            if(lowerName == "content-type")
+                hasContentLength = true;
+            else if (lowerName == "location")
                 hasLocation = true;
 
             AddHeader(response, name, value);
@@ -136,13 +258,23 @@ Httpresponse BuildCgiResponse(std::string &output)
     if (hasLocation && !hasStatus)
         response.statusCode = 302;
 
+    if (!hasContentType && !hasLocation && !bodyPart.empty())
+        AddHeader(response, "Content-Type", "text/html");
+
     response.reasonPhrase = reasonPhrase(response.statusCode);
-    response.body = bodyPart;
 
-    std::ostringstream lenStream;
-    lenStream << response.body.size();
-
-    AddHeader(response, "Content-Length", lenStream.str());
+    if (StatusHasNoBody(response.statusCode))
+    {
+        response.body.clear();
+    }
+    else
+    {
+        response.body = bodyPart;
+        std::ostringstream lenStream;
+        lenStream << response.body.size();
+    
+        AddHeader(response, "Content-Length", lenStream.str());
+    }
 
     return response;
 }
