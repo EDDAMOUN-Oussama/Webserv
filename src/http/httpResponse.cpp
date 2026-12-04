@@ -108,7 +108,6 @@ std::string BuildResponse(Httpresponse &response)
         result.append("\r\n");
     }
 
-
     result.append("\r\n");
 
     result.append(response.body);
@@ -150,7 +149,6 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
 
     if(requestpath.path.compare(0,location.size(), location) != 0)
         return "";
-    
     if(location != "/" && requestpath.path.size() > location.size())
     {
         if(requestpath.path[location.size()] != '/')
@@ -504,7 +502,6 @@ bool UrlDecode(const std::string &path, std::string &decoded)
             decoded += c;
             i+=2;
                 
-
         }
     }
     return true;
@@ -525,6 +522,7 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
     Httpresponse response;
     std::string body;
     
+
     std::string rawPath = request.path;
     std::string decodedPath;
     if(!UrlDecode(rawPath,decodedPath))
@@ -537,7 +535,6 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
 
     if(physicalPath.empty())
         return BuildErrorResponse(403);
-
     if(!SecureFilePath(root, physicalPath))
         return BuildErrorResponse(403);
 
@@ -920,7 +917,6 @@ Httpresponse handleResponse(int &status, HttpRequest &req,
 
     if (serv.locations.empty())
         return BuildErrorResponse(500);
-
     std::string decodedPath;
     if(!UrlDecode(req.requestLine.path, decodedPath))
         return BuildErrorResponse(400);

@@ -2,14 +2,12 @@
 #include "../../include/http/httpRequest.hpp"
 #include "../../include/http/httpResponse.hpp"
 #include "../../include/shared/ConfigTypes.hpp"
+#include "../../include/shared/CgiTypes.hpp"
 int main()
 {
-                std::string req = "GET /site/ HTTP/1.1\r\n"
+                std::string req = "GET /cgi/hello.py/hello?name=hassan HTTP/1.1\r\n"
                                   "Host: localhost:8080\r\n"
                                   "Content-Type: text/plain\r\n"
-                                  "Content-Length: 12\r\n"
-                                  "\r\n"
-                                  "hello world!\r\n"
                                   "\r\n";
                                  
 
@@ -50,21 +48,46 @@ int main()
         
         std::cout << request.body <<  std::endl; 
     }*/
-    ServerConfig serv;
+
+    ServerConfig srv;
     LocationConfig location;
 
+    CgiTask task;
+    location.path ="/cgi";
+    location.root ="../../www/cgi";
+    location.cgiByExtension[".py"] = "/usr/bin/python3";
 
-    serv.root = "../../www";
-    location.root = "../../www";
-    location.path = "/site"; 
-    location.uploadDirectory = "/tmp/www";
-    location.autoIndex = false;
+    srv.root ="../../www";
+    srv.locations.push_back(location);
 
-    serv.locations.push_back(location);
-    response = handleResponse(status,request,serv);
-    std::cout << BuildResponse(response) << std::endl;
+    int erroStatus = 0;
 
-    return 0;   
+    std::string remoteAdreess = "127.0.0.1";
+    unsigned short remotePort = 50000;
+
+    bool iscgi = prepareCgi(request,srv,task,remoteAdreess,remotePort,erroStatus);
+    if (iscgi)
+    {
+        std::cout << "CGI detected!" << std::endl;
+        std::cout << "Interpreter: " << task.interpreter << std::endl;
+        std::cout << "Script path: " << task.scriptPath << std::endl;
+        std::cout << "Working directory: " << task.workingDirectory << std::endl;
+        std::cout << "Body: " << task.stdinBody << std::endl;
+
+        for (size_t i = 0; i < task.environment.size(); i++)
+            std::cout << task.environment[i] << std::endl;
+    }
+    else if (erroStatus != 0)
+    {
+        std::cout << "CGI preparation error: " << erroStatus << std::endl;
+        response = BuildErrorResponse(erroStatus);
+        std::cout << BuildResponse(response) << std::endl;
+    }
+    else
+    {
+        std::cout << "No CGI detected. Normal HTTP request." << std::endl;
+    }
+        return 0;   
 }
  
 

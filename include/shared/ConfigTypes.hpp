@@ -37,7 +37,7 @@ public:
     std::map<int, std::string> errorPages;
     std::vector<LocationConfig> locations;
 
-    ServerConfig();
+    // ServerConfig();
 };
 
 #endif

@@ -1,5 +1,6 @@
-#include "../../include/httpResponse.hpp"
-#include "../../shared/ConfigTypes.hpp"
+#include "../../include/http/httpResponse.hpp"
+#include "../../include/http/requestparser.hpp"
+#include "../../include/shared/ConfigTypes.hpp"
 #include <sstream>
 #include <cctype>
 
@@ -31,6 +32,8 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
     }
     
     LocationConfig *location = selectlocation(decodedPath,srv);
+    std::cout << "Decoded path: " << decodedPath << std::endl;
+    std::cout << "Location found: " << (location != NULL) << std::endl;
     if(location == NULL)
     {
         errorStatus = 404;
@@ -85,7 +88,8 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
     HttpRequestLine scriptRequest = req.requestLine;
     scriptRequest.path = scriptName;
     std::string scriptPath = GetFilePath(location->root,location->path,scriptRequest);
-
+    std::cout << "Script name: " << scriptName << std::endl;
+    std::cout << "Physical path: " << scriptPath << std::endl;
     if(scriptPath.empty())
     {
         errorStatus = 404;
@@ -97,6 +101,7 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
         return false;
     }
     int status = CheckFile(scriptPath);
+    std::cout << "CheckFile status: " << status << std::endl;
     if(status != 200)
     {
         if(status == -1)
@@ -159,10 +164,10 @@ static bool ParseCgiStatus(const std::string &value, int &status)
     if (value.size() < 3)
         return false;
 
-    if (!std::isdigit(static_cast<unsigned char>value[0]) ||
+    if (!std::isdigit(static_cast<unsigned char>(value[0]) ||
         !std::isdigit(value[1]) ||
-        !std::isdigit(value[2]))
-        return false;
+        !std::isdigit(value[2])))
+            return false;
 
     if (value.size() > 3 && value[3] != ' ')
         return false;
@@ -182,6 +187,7 @@ static bool StatusHasNoBody(int status)
 Httpresponse BuildCgiResponse(std::string &output)
 {
     Httpresponse response;
+    RequestParser parse;
 
     if (output.empty())
         return BuildErrorResponse(502);
@@ -224,8 +230,8 @@ Httpresponse BuildCgiResponse(std::string &output)
         if (sepa == std::string::npos || sepa == 0)
             return BuildErrorResponse(502);
 
-        std::string name = TrimOWS(line.substr(0, sepa));
-        std::string value = TrimOWS(line.substr(sepa + 1));
+        std::string name = parse.TrimOWS(line.substr(0, sepa));
+        std::string value = parse.TrimOWS(line.substr(sepa + 1));
         std::string lowerName = ToLower(name);
 
         if (value.find('\r') != std::string::npos
@@ -258,7 +264,7 @@ Httpresponse BuildCgiResponse(std::string &output)
     if (hasLocation && !hasStatus)
         response.statusCode = 302;
 
-    if (!hasContentType && !hasLocation && !bodyPart.empty())
+    if (!hasContentLength && !hasLocation && !bodyPart.empty())
         AddHeader(response, "Content-Type", "text/html");
 
     response.reasonPhrase = reasonPhrase(response.statusCode);
