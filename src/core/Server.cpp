@@ -100,6 +100,64 @@ void Server::acceptClient(int listnerFd)
 
 #include "../../include/cgi/CgiTaskBuilder.hpp"
 
+bool isCgiRequest(
+	const HttpRequest &request,
+	const LocationConfig &location,
+	std::string &scriptName,
+	std::string &pathInfo)
+{
+	scriptName.clear();
+	pathInfo.clear();
+
+	if (location.cgiByExtension.empty())
+		return false;
+
+	// The path must already be URL-decoded exactly once.
+	const std::string &path = request.requestLine.path;
+
+	if (path.empty() || path[0] != '/')
+		return false;
+
+	// Examine each complete URL path component.
+	// This also supports CGI PATH_INFO.
+	std::size_t start = 1;
+
+	while (start < path.size())
+	{
+		std::size_t end = path.find('/', start);
+
+		if (end == std::string::npos)
+			end = path.size();
+
+		const std::string candidate = path.substr(0, end);
+
+		const std::size_t slash = candidate.find_last_of('/');
+		const std::size_t dot = candidate.find_last_of('.');
+
+		if (dot != std::string::npos &&
+			(slash == std::string::npos || dot > slash))
+		{
+			const std::string extension = candidate.substr(dot);
+
+			if (location.cgiByExtension.find(extension) !=
+				location.cgiByExtension.end())
+			{
+				scriptName = candidate;
+				pathInfo = path.substr(end);
+
+				return true;
+			}
+		}
+
+		if (end == path.size())
+			break;
+
+		start = end + 1;
+	}
+
+	return false;
+}
+
 bool Server::handleRead(size_t i)
 {
 	Client &c = _clients[_fds[i].fd];
@@ -113,25 +171,38 @@ bool Server::handleRead(size_t i)
 	HttpRequest req;
 	Httpresponse res;
 	size_t pos = 0;
-	// CgiTask task;
+	CgiTask task;
 	RequestParser parser;
-	// CgiRequestContext cont;
-	// cont.scriptPath = "/home/red1/Desktop/Webserv/www/cgi/hello.py";
-	// cont.remoteAddress = c.getRemoteAdd();
-	// cont.remotePort = c.getRemotePort();
-	// cont.scriptName = "/cgi/hello.py";
-	// LocationConfig specifLoc;
-	// CgiTaskBuilder build;
+	CgiRequestContext cont;
+	cont.remoteAddress = c.getRemoteAdd();
+	cont.remotePort = c.getRemotePort();
+	LocationConfig specifLoc;
+	CgiTaskBuilder build;
 	size_t idx = _listnerToServer[c.getListnerFd()];
 	int rc = parser.ParseRequest(rawReq, req, pos);
-	// std::string error;
-
-	// if (rc == 1 && build.build(req, _servers[idx], _servers[idx].locations[2], cont, task, error))
-	// {
-	// 	startCgi(_fds[i].fd, task);
-	// 	_fds[i].events = 0;
-	// 	return false;
-	// }
+	if (rc == 0)
+		return false;
+	std::string error;
+	if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
+	{
+		std::cout << cont.scriptPath << std::endl;
+		std::cout << cont.scriptName << std::endl;
+		if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
+		{
+			std::cerr << "cgi build error: " << error << std::endl;
+			res = BuildErrorResponse(500);
+		}
+		else if (!startCgi(_fds[i].fd, task))
+			res = BuildErrorResponse(502);
+		else
+		{
+			_fds[i].events = 0;
+			return false;
+		}
+		c.setOutput(BuildResponse(res));
+		_fds[i].events = POLLOUT;
+		return false;
+	}
 	res = handleResponse(rc, req, _servers[idx]);
 	c.setOutput(BuildResponse(res));
 	_fds[i].events = POLLOUT;
@@ -246,7 +317,7 @@ void Server::processCgi()
 	{
 		int clientFd = done[d];
 		CgiHandler *h = _cgiJobs[clientFd];
-		
+
 		for (size_t k = _fds.size(); k-- > 0;)
 		{
 			std::map<int, int>::iterator m = _cgiFdToClient.find(_fds[k].fd);

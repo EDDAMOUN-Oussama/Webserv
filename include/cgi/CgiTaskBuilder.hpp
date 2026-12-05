@@ -24,7 +24,6 @@ class CgiRequestContext
         std::string pathInfo;
         std::string remoteAddress;
         unsigned short remotePort;
-        std::string serverName;
 
         CgiRequestContext();
 };

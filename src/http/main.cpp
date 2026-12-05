@@ -3,6 +3,7 @@
 #include "../../include/http/httpResponse.hpp"
 #include "../../include/shared/ConfigTypes.hpp"
 #include "../../include/shared/CgiTypes.hpp"
+#include "../../include/cgi/CgiTaskBuilder.hpp"
 int main()
 {
                 std::string req = "GET /cgi/hello.py/hello?name=hassan HTTP/1.1\r\n"
@@ -52,42 +53,29 @@ int main()
     ServerConfig srv;
     LocationConfig location;
 
-    CgiTask task;
+    CgiRequestContext  cont;
     location.path ="/cgi";
-    location.root ="../../www/cgi";
+    location.root ="./www/cgi";
     location.cgiByExtension[".py"] = "/usr/bin/python3";
 
     srv.root ="../../www";
     srv.locations.push_back(location);
 
-    int erroStatus = 0;
+    LocationConfig Lconf;
 
-    std::string remoteAdreess = "127.0.0.1";
-    unsigned short remotePort = 50000;
-
-    bool iscgi = prepareCgi(request,srv,task,remoteAdreess,remotePort,erroStatus);
+    bool iscgi = prepareCgi(request,srv,cont,Lconf);
     if (iscgi)
     {
-        std::cout << "CGI detected!" << std::endl;
-        std::cout << "Interpreter: " << task.interpreter << std::endl;
-        std::cout << "Script path: " << task.scriptPath << std::endl;
-        std::cout << "Working directory: " << task.workingDirectory << std::endl;
-        std::cout << "Body: " << task.stdinBody << std::endl;
-
-        for (size_t i = 0; i < task.environment.size(); i++)
-            std::cout << task.environment[i] << std::endl;
-    }
-    else if (erroStatus != 0)
-    {
-        std::cout << "CGI preparation error: " << erroStatus << std::endl;
-        response = BuildErrorResponse(erroStatus);
-        std::cout << BuildResponse(response) << std::endl;
+        std::cout << cont.scriptName << std::endl;
+        std::cout << cont.scriptPath << std::endl;
+        std::cout << cont.pathInfo << std::endl;
+        std::cout << Lconf.root << std::endl;
+        std::cout << Lconf.path << std::endl;
     }
     else
-    {
-        std::cout << "No CGI detected. Normal HTTP request." << std::endl;
-    }
-        return 0;   
+        std::cout << "Error.\n";
+
+    return 0;   
 }
  
 

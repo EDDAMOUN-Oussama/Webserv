@@ -541,6 +541,7 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
     if(!NoSymlinkInPath(root,physicalPath))
         return BuildErrorResponse(403);
 
+
     int status = CheckFile(physicalPath);
     
     if(status == -1)

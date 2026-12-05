@@ -1,6 +1,7 @@
 #include "../../include/http/httpResponse.hpp"
 #include "../../include/http/requestparser.hpp"
 #include "../../include/shared/ConfigTypes.hpp"
+#include "../../include/cgi/CgiTaskBuilder.hpp"
 #include <sstream>
 #include <cctype>
 
@@ -17,144 +18,75 @@ static std::string ToLower(const std::string &str)
     return result;
 }
 
-// bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
-//                 CgiTask &task, const std::string &remoteAddress,
-//                 unsigned short remotePort, int &errorStatus)
-// {
-//     errorStatus = 0;
+bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
+                CgiRequestContext &cont,LocationConfig &Lconf)
+{
         
-//     std::string decodedPath;
+    std::string decodedPath;
+    if(!UrlDecode(req.requestLine.path,decodedPath))
+        return false;
+    LocationConfig *location = selectlocation(decodedPath,srv);
+    if(location == NULL)
+        return false;
+    if(location->cgiByExtension.empty())
+        return false;
+    std::string interpreter;
+    size_t scriptEnd = std::string::npos; 
+    std::map<std::string, std::string>::const_iterator it;
+    for (it = location->cgiByExtension.begin();
+        it != location->cgiByExtension.end(); ++it)
+    {
+        const std::string &ext = it->first;
+        if(ext.empty())
+            continue;
 
-//     if(!UrlDecode(req.requestLine.path,decodedPath))
-//     {
-//         errorStatus = 400;
-//         return false;
-//     }
+        size_t from = 0;
+        size_t p;
+
+        while ((p = decodedPath.find(ext, from)) != std::string::npos)
+        {
+            size_t end = p + ext.size();
+
+            if (end == decodedPath.size() || decodedPath[end] == '/')
+            {
+                if (scriptEnd == std::string::npos || end < scriptEnd)
+                {
+                    scriptEnd = end;
+                    interpreter = it->second;
+                }
+                break;
+            }
+            from = p + 1;   
+        }
+    }
+
+    if (scriptEnd == std::string::npos)
+            return false;      
+    std::string scriptName = decodedPath.substr(0, scriptEnd);
+    std::string pathInfo   = decodedPath.substr(scriptEnd); 
+    if(scriptName.empty())
+        return false;
+    HttpRequestLine scriptRequest = req.requestLine;
+    scriptRequest.path = scriptName;
+    std::string scriptPath = GetFilePath(location->root,location->path,scriptRequest);
+    if(scriptPath.empty())
+     return false;
+    if(!SecureFilePath(location->root,scriptPath) || !NoSymlinkInPath(location->root,scriptPath))
+        return false;
+    int status = CheckFile(scriptPath);
+    if(status != 200)
+        return false;
     
-//     LocationConfig *location = selectlocation(decodedPath,srv);
-//     std::cout << "Decoded path: " << decodedPath << std::endl;
-//     std::cout << "Location found: " << (location != NULL) << std::endl;
-//     if(location == NULL)
-//     {
-//         errorStatus = 404;
-//         return false;
-//     }
+    cont.scriptName = scriptName;
+    cont.scriptPath = scriptPath;
+    cont.pathInfo = pathInfo;
+    Lconf = *location;
 
-//     if(location->cgiByExtension.empty())
-//         return false;
-    
-//     std::string interpreter;
-//     size_t scriptEnd = std::string::npos; 
+    return true;
+}
 
-//     std::map<std::string, std::string>::const_iterator it;
-//     for (it = location->cgiByExtension.begin();
-//         it != location->cgiByExtension.end(); ++it)
-//     {
-//         const std::string &ext = it->first;
-//         if(ext.empty())
-//             continue;
 
-//         size_t from = 0;
-//         size_t p;
 
-//         while ((p = decodedPath.find(ext, from)) != std::string::npos)
-//         {
-//             size_t end = p + ext.size();
-
-//             if (end == decodedPath.size() || decodedPath[end] == '/')
-//             {
-//                 if (scriptEnd == std::string::npos || end < scriptEnd)
-//                 {
-//                     scriptEnd = end;
-//                     interpreter = it->second;
-//                 }
-//                 break;
-//             }
-//             from = p + 1;   
-//         }
-//     }
-
-//     if (scriptEnd == std::string::npos)
-//             return false;      
-
-//     std::string scriptName = decodedPath.substr(0, scriptEnd);
-//     std::string pathInfo   = decodedPath.substr(scriptEnd); 
-
-//     if(scriptName.empty())
-//     {
-//         errorStatus =404;
-//         return false;
-//     }
-//     HttpRequestLine scriptRequest = req.requestLine;
-//     scriptRequest.path = scriptName;
-//     std::string scriptPath = GetFilePath(location->root,location->path,scriptRequest);
-//     std::cout << "Script name: " << scriptName << std::endl;
-//     std::cout << "Physical path: " << scriptPath << std::endl;
-//     if(scriptPath.empty())
-//     {
-//         errorStatus = 404;
-//         return false;
-//     }
-//     if(!SecureFilePath(location->root,scriptPath) || !NoSymlinkInPath(location->root,scriptPath))
-//     {
-//         errorStatus = 403;
-//         return false;
-//     }
-//     int status = CheckFile(scriptPath);
-//     std::cout << "CheckFile status: " << status << std::endl;
-//     if(status != 200)
-//     {
-//         if(status == -1)
-//             errorStatus = 403;
-//         else
-//             errorStatus = status;
-//         return false;
-//     }
-
-//     task.environment.clear();
-
-//     size_t pos = scriptPath.find_last_of('/');
-//     if(pos ==std::string::npos)
-//     {
-//         errorStatus = 403;
-//         return false;
-//     }
-//     task.interpreter = interpreter;
-//     task.scriptPath = scriptPath;
-//     task.workingDirectory = scriptPath.substr(0,pos);
-//     task.stdinBody = req.body;
-
-//     task.environment.push_back("GATEWAY_INTERFACE=CGI/1.1");
-//     task.environment.push_back("REDIRECT_STATUS=200");
-//     task.environment.push_back("REQUEST_METHOD=" + req.requestLine.Method);
-//     task.environment.push_back("SCRIPT_NAME=" + scriptName);
-//     task.environment.push_back("SCRIPT_FILENAME=" + scriptPath);
-//     task.environment.push_back("PATH_INFO=" + pathInfo);
-//     task.environment.push_back("QUERY_STRING=" + req.requestLine.Query);
-
-//     std::ostringstream convert;
-//     convert << req.body.size();
-//     task.environment.push_back("CONTENT_LENGTH=" + convert.str());
-    
-//     std::string contentType = "";
-//     for(size_t i =0; i < req.headers.size();i++)
-//     {
-//         if(ToLower(req.headers[i].name) == "content-type")
-//         {
-//             contentType = req.headers[i].value;
-//             break;
-//         }
-//     }
-//     task.environment.push_back("CONTENT_TYPE=" + contentType);
-//     task.environment.push_back("SERVER_PROTOCOL=" + req.requestLine.Version);
-//     task.environment.push_back("REMOTE_ADDR=" + remoteAddress);
-
-//     std::ostringstream portStream;
-//     portStream << remotePort;
-//     task.environment.push_back("REMOTE_PORT=" + portStream.str());
-
-//     return true;
-// }
 
 
 
