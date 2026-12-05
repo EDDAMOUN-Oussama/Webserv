@@ -14,6 +14,7 @@
 #include "requestparser.hpp"
 #include "../shared/ConfigTypes.hpp"
 #include "../shared/CgiTypes.hpp"
+#include "../cgi/CgiTaskBuilder.hpp"
 
 struct Httpresponse
 {
@@ -44,6 +45,5 @@ bool UrlDecode(const std::string &path, std::string &decoded);
 LocationConfig *selectlocation(std::string &path,ServerConfig &serv);
 std::string TrimOWS( const std::string &value);
 bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
-                CgiTask &task, const std::string &remoteAddress,
-                unsigned short remotePort, int &errorStatus);
+                CgiRequestContext &cont,LocationConfig &Lconf);
 #endif
