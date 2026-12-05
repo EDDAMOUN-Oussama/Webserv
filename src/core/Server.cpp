@@ -98,66 +98,6 @@ void Server::acceptClient(int listnerFd)
 	_fds.push_back(np);
 }
 
-#include "../../include/cgi/CgiTaskBuilder.hpp"
-
-bool isCgiRequest(
-	const HttpRequest &request,
-	const LocationConfig &location,
-	std::string &scriptName,
-	std::string &pathInfo)
-{
-	scriptName.clear();
-	pathInfo.clear();
-
-	if (location.cgiByExtension.empty())
-		return false;
-
-	// The path must already be URL-decoded exactly once.
-	const std::string &path = request.requestLine.path;
-
-	if (path.empty() || path[0] != '/')
-		return false;
-
-	// Examine each complete URL path component.
-	// This also supports CGI PATH_INFO.
-	std::size_t start = 1;
-
-	while (start < path.size())
-	{
-		std::size_t end = path.find('/', start);
-
-		if (end == std::string::npos)
-			end = path.size();
-
-		const std::string candidate = path.substr(0, end);
-
-		const std::size_t slash = candidate.find_last_of('/');
-		const std::size_t dot = candidate.find_last_of('.');
-
-		if (dot != std::string::npos &&
-			(slash == std::string::npos || dot > slash))
-		{
-			const std::string extension = candidate.substr(dot);
-
-			if (location.cgiByExtension.find(extension) !=
-				location.cgiByExtension.end())
-			{
-				scriptName = candidate;
-				pathInfo = path.substr(end);
-
-				return true;
-			}
-		}
-
-		if (end == path.size())
-			break;
-
-		start = end + 1;
-	}
-
-	return false;
-}
-
 bool Server::handleRead(size_t i)
 {
 	Client &c = _clients[_fds[i].fd];
@@ -185,6 +125,7 @@ bool Server::handleRead(size_t i)
 	std::string error;
 	if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
 	{
+		cont.scriptPath = "/home/red1/Desktop/Webserv/www/cgi/hello.py";
 		std::cout << cont.scriptPath << std::endl;
 		std::cout << cont.scriptName << std::endl;
 		if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
