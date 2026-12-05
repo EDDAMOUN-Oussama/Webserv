@@ -15,7 +15,7 @@ class LocationConfig
 public:
     std::string path;
     std::string root;
-    std::string indexFile;
+    std::string indexFile; 
     bool autoIndex;
     std::vector<std::string> methods;
     int redirectStatus;

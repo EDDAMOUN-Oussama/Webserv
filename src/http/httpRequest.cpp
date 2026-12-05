@@ -279,7 +279,7 @@ int RequestParser::ParseBody(std::string &req,HttpRequest &request,size_t &pos, 
         return -1;
     if(Length == 0)
     {
-            request.body ="";
+            request.body= "";
             return 1;
     }
     size_t disp = req.size() - pos;
@@ -363,7 +363,7 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
 
 int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &pos)
 {
-    request = HttpRequest();
+    // request = HttpRequest();
     pos = 0;
 
     if(req.find("\r\n") == std::string::npos && req.size() > MAX_REQUEST_LINE)
@@ -402,6 +402,8 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
     if(request.chunked == false)
     {
         int body = ParseBody(req,request,pos,Length);
+        if(body == 1)
+            return 1;
         if(body == 0)
             return 0;
         if(body < 0)
@@ -414,7 +416,7 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
             return 0;
         if(chunkedbody == -2)
             return 413;
-        if(chunkedbody < -1)
+        if(chunkedbody < 0)
             return 400;
     }
 
