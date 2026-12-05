@@ -13,6 +13,9 @@
 #include "../http/httpResponse.hpp"
 #include "../http/requestparser.hpp"
 #include "../shared/ConfigTypes.hpp"
+#include <sys/time.h>
+#include "../cgi/CgiHandler.hpp"
+#include "../cgi/CgiResponseParser.hpp"
 
 class Server {
     private:
@@ -23,8 +26,13 @@ class Server {
         std::vector<int> _listners;
         std::vector<pollfd> _fds;
         std::map<int, Client> _clients;
+        std::map<int, CgiHandler*> _cgiJobs;
+        std::map<int, int> _cgiFdToClient;
         Server(const Server&);
         Server& operator=(const Server&);
+        bool startFakeCgi(int clientFd); // temporary to test binma hassan salla
+        bool startCgi(int clientFd, const CgiTask &task);
+        void processCgi();
 
         int createListner(int k);
         bool isListner(int fd) const;
@@ -33,7 +41,6 @@ class Server {
         bool handleWrite(size_t i);
         bool handleRead(size_t i);
         void checkTimeouts();
-        // std::string buildResponse(const Client& c);
     public:
         Server(const std::vector<ServerConfig>& servers);
         ~Server();

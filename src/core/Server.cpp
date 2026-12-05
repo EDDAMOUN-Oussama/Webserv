@@ -5,6 +5,13 @@ static void setNonBlocking(int fd)
 	fcntl(fd, F_SETFL, O_NONBLOCK);
 }
 
+static unsigned long nowMs()
+{
+	struct timeval tv;
+	gettimeofday(&tv, NULL);
+	return (unsigned long)tv.tv_sec * 1000UL + (unsigned long)tv.tv_usec / 1000UL;
+}
+
 int Server::createListner(int k)
 {
 	int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -70,38 +77,26 @@ void Server::closeClient(size_t i)
 
 void Server::acceptClient(int listnerFd)
 {
-	int client_fd = accept(listnerFd, NULL, NULL);
+	struct sockaddr_in addr;
+	socklen_t len = sizeof(addr);
+	int client_fd = accept(listnerFd, (struct sockaddr *)&addr, &len);
 	if (client_fd < 0)
 	{
 		perror("accept!");
 		return;
 	}
-	printf("client connected!, fd = %d\n", client_fd);
+	char ip[INET_ADDRSTRLEN];
+	inet_ntop(AF_INET, &addr.sin_addr, ip, len);
 	_clients[client_fd] = Client(client_fd, listnerFd);
+	_clients[client_fd].setRemote(ip, addr.sin_port);
 	setNonBlocking(client_fd);
+	printf("client connected! fd=%d from %s:%d\n", client_fd, ip, ntohs(addr.sin_port));
 	pollfd np;
 	np.fd = client_fd;
 	np.events = POLLIN;
 	np.revents = 0;
 	_fds.push_back(np);
 }
-
-// std::string Server::buildResponse(const Client &c)
-// {
-// 	(void)c;
-// 	std::string body(5 * 1024 * 1024, 'a');
-// 	std::ostringstream oss;
-// 	oss << body.size();
-// 	std::string response =
-// 		"HTTP/1.1 200 OK\r\n"
-// 		"Content-Type: text/plain\r\n"
-// 		"Connection: close\r\n"
-// 		"Content-Length: " +
-// 		oss.str() + "\r\n"
-// 					"\r\n" +
-// 		body;
-// 	return response;
-// }
 
 bool Server::handleRead(size_t i)
 {
@@ -112,11 +107,6 @@ bool Server::handleRead(size_t i)
 		closeClient(i);
 		return true;
 	}
-	// else if (c.hasFullReq()) {
-	// 	size_t index = _listnerToServer[c.getListnerFd()];
-	// 	printf("---->%d\n", _servers[index].port);
-	// 	c.setOutput(buildResponse(c));
-	// }
 	std::string rawReq = c.getInput();
 	HttpRequest req;
 	Httpresponse res;
@@ -124,6 +114,14 @@ bool Server::handleRead(size_t i)
 	RequestParser parser;
 	size_t idx = _listnerToServer[c.getListnerFd()];
 	int rc = parser.ParseRequest(rawReq, req, pos);
+	if (rc == 1 && req.requestLine.path == "/fake-cgi")
+	{
+		if (startFakeCgi(_fds[i].fd))
+		{
+			_fds[i].events = 0;
+			return false;
+		}
+	}
 	res = handleResponse(rc, req, _servers[idx]);
 	c.setOutput(BuildResponse(res));
 	_fds[i].events = POLLOUT;
@@ -193,6 +191,7 @@ void Server::run()
 		{
 			if (_fds[i].revents == 0)
 				continue;
+			else if (_cgiFdToClient.count(_fds[i].fd))continue;
 			else if (isListner(_fds[i].fd))
 				acceptClient(_fds[i].fd);
 			else if (_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL))
@@ -205,7 +204,70 @@ void Server::run()
 			else if ((_fds[i].revents & POLLOUT) && handleWrite(i))
 				i--;
 		}
+		processCgi();
 		checkTimeouts();
+	}
+}
+
+void Server::processCgi()
+{
+	std::map<int, CgiHandler *>::iterator it;
+	std::vector<int> done;
+	for (it = _cgiJobs.begin(); it != _cgiJobs.end(); ++it)
+	{
+		short outRev = 0, inRev = 0;
+		for (size_t j = 0; j < _fds.size(); j++)
+		{
+			if (it->second->stdinFd() >= 0 && (_fds[j].fd == it->second->stdinFd()))
+				inRev = _fds[j].revents;
+			if (it->second->stdoutFd() >= 0 && (_fds[j].fd == it->second->stdoutFd()))
+				outRev = _fds[j].revents;
+		}
+		CgiHandleStatus st = it->second->handleCGI(inRev, outRev, nowMs());
+		if (st != CGI_HANDLE_RUNNING)
+			done.push_back(it->first);
+	}
+	for (size_t d = 0; d < done.size(); d++)
+	{
+		int clientFd = done[d];
+		CgiHandler *h = _cgiJobs[clientFd];
+
+		// a) remove this job's pipe fds from _fds and _cgiFdToClient
+		for (size_t k = _fds.size(); k-- > 0;)
+		{
+			std::map<int, int>::iterator m = _cgiFdToClient.find(_fds[k].fd);
+			if (m != _cgiFdToClient.end() && m->second == clientFd)
+			{
+				_cgiFdToClient.erase(m);
+				_fds.erase(_fds.begin() + k);
+			}
+		}
+
+		// b) build the response (before deleting h, getResult() lives in it)
+		Httpresponse resp;
+		if (h->getResult().success)
+		{
+			std::string raw = h->getResult().rawOutput; // copy: the function takes a non-const reference
+			resp = BuildCgiResponse(raw);				// already returns a 502 if the output is invalid
+		}
+		else if (h->getResult().timedOut)
+			resp = BuildErrorResponse(504);
+		else
+			resp = BuildErrorResponse(502);
+
+		// c) hand it to the client, if it is still connected
+		if (_clients.count(clientFd))
+		{
+			std::cerr << BuildResponse(resp) << std::endl;
+			_clients[clientFd].setOutput(BuildResponse(resp));
+			for (size_t k = 0; k < _fds.size(); k++)
+				if (_fds[k].fd == clientFd)
+					_fds[k].events = POLLOUT;
+		}
+
+		// d) free the job
+		delete h;
+		_cgiJobs.erase(clientFd);
 	}
 }
 
@@ -216,4 +278,36 @@ Server::Server(const std::vector<ServerConfig> &servers) : _servers(servers)
 		_ports.push_back(servers[i].port);
 		_hosts.push_back(servers[i].host);
 	}
+}
+
+bool Server::startFakeCgi(int clientFd)
+{
+	CgiTask task;
+	task.interpreter = "/bin/sh";
+	task.scriptPath = "/home/red1/Desktop/Webserv/www/test.sh";
+	task.workingDirectory = "/home/red1/Desktop/Webserv/www";
+	task.environment.push_back("REQUEST_METHOD=GET");
+	task.stdinBody = "";
+
+	return startCgi(clientFd, task);
+}
+
+bool Server::startCgi(int clientFd, const CgiTask &task)
+{
+	CgiHandler *ch = new CgiHandler();
+	std::string error;
+	if (!ch->start(task, nowMs(), 5000, 1024 * 1024, error))
+	{
+		std::cerr << "start cgi error: " << error << std::endl;
+		delete ch;
+		return false;
+	}
+	_cgiJobs[clientFd] = ch;
+	pollfd p;
+	p.fd = ch->stdoutFd();
+	p.events = POLLIN;
+	p.revents = 0;
+	_fds.push_back(p);
+	_cgiFdToClient[p.fd] = clientFd;
+	return true;
 }

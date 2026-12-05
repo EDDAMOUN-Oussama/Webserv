@@ -1,8 +1,8 @@
 #include "../../include/core/Client.hpp"
 
-Client::Client() : _fd(-1), _sent(0), _lastActivity(time(NULL)) {}
+Client::Client() : _fd(-1), _sent(0), _lastActivity(time(NULL)), _remotePort(0) {}
 
-Client::Client(int fd, int listnerFd) : _fd(fd), _listnerFd(listnerFd), _sent(0), _lastActivity(time(NULL)) {}
+Client::Client(int fd, int listnerFd) : _fd(fd), _listnerFd(listnerFd), _sent(0), _lastActivity(time(NULL)), _remotePort(0) {}
 
 int Client::getFd() const
 {
@@ -71,6 +71,18 @@ bool Client::isTimedOut(time_t now) const
 void Client::updateActivity()
 {
     _lastActivity = time(NULL);
+}
+
+void Client::setRemote(const std::string& addr, unsigned short port) {
+    _remoteAddress = addr;
+    _remotePort = port;
+}
+
+const std::string& Client::getRemoteAdd() const {
+    return _remoteAddress;
+}
+unsigned short Client::getRemotePort() const {
+    return _remotePort;
 }
 
 Client::~Client() {}
