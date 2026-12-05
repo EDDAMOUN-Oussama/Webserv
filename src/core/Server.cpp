@@ -98,6 +98,8 @@ void Server::acceptClient(int listnerFd)
 	_fds.push_back(np);
 }
 
+#include "../../include/cgi/CgiTaskBuilder.hpp"
+
 bool Server::handleRead(size_t i)
 {
 	Client &c = _clients[_fds[i].fd];
@@ -111,17 +113,25 @@ bool Server::handleRead(size_t i)
 	HttpRequest req;
 	Httpresponse res;
 	size_t pos = 0;
+	// CgiTask task;
 	RequestParser parser;
+	// CgiRequestContext cont;
+	// cont.scriptPath = "/home/red1/Desktop/Webserv/www/cgi/hello.py";
+	// cont.remoteAddress = c.getRemoteAdd();
+	// cont.remotePort = c.getRemotePort();
+	// cont.scriptName = "/cgi/hello.py";
+	// LocationConfig specifLoc;
+	// CgiTaskBuilder build;
 	size_t idx = _listnerToServer[c.getListnerFd()];
 	int rc = parser.ParseRequest(rawReq, req, pos);
-	if (rc == 1 && req.requestLine.path == "/fake-cgi")
-	{
-		if (startFakeCgi(_fds[i].fd))
-		{
-			_fds[i].events = 0;
-			return false;
-		}
-	}
+	// std::string error;
+
+	// if (rc == 1 && build.build(req, _servers[idx], _servers[idx].locations[2], cont, task, error))
+	// {
+	// 	startCgi(_fds[i].fd, task);
+	// 	_fds[i].events = 0;
+	// 	return false;
+	// }
 	res = handleResponse(rc, req, _servers[idx]);
 	c.setOutput(BuildResponse(res));
 	_fds[i].events = POLLOUT;
@@ -144,9 +154,13 @@ void Server::checkTimeouts()
 	time_t now = time(NULL);
 	for (size_t j = _fds.size(); j-- > _listners.size();)
 	{
+		if (_cgiFdToClient.count(_fds[j].fd))
+			continue;
+		if (_cgiJobs.count(_fds[j].fd))
+			continue;
 		if (_clients[_fds[j].fd].isTimedOut(now))
 		{
-			printf("client fd=%d timed out\n", _fds[j].fd);
+			std::cout << "client fd=" << _fds[j].fd << "timedout\n";
 			closeClient(j);
 		}
 	}
@@ -191,7 +205,8 @@ void Server::run()
 		{
 			if (_fds[i].revents == 0)
 				continue;
-			else if (_cgiFdToClient.count(_fds[i].fd))continue;
+			else if (_cgiFdToClient.count(_fds[i].fd))
+				continue;
 			else if (isListner(_fds[i].fd))
 				acceptClient(_fds[i].fd);
 			else if (_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL))
@@ -231,8 +246,7 @@ void Server::processCgi()
 	{
 		int clientFd = done[d];
 		CgiHandler *h = _cgiJobs[clientFd];
-
-		// a) remove this job's pipe fds from _fds and _cgiFdToClient
+		
 		for (size_t k = _fds.size(); k-- > 0;)
 		{
 			std::map<int, int>::iterator m = _cgiFdToClient.find(_fds[k].fd);
@@ -242,30 +256,25 @@ void Server::processCgi()
 				_fds.erase(_fds.begin() + k);
 			}
 		}
-
-		// b) build the response (before deleting h, getResult() lives in it)
 		Httpresponse resp;
 		if (h->getResult().success)
 		{
-			std::string raw = h->getResult().rawOutput; // copy: the function takes a non-const reference
-			resp = BuildCgiResponse(raw);				// already returns a 502 if the output is invalid
+			std::string raw = h->getResult().rawOutput;
+			resp = BuildCgiResponse(raw);
 		}
 		else if (h->getResult().timedOut)
 			resp = BuildErrorResponse(504);
 		else
 			resp = BuildErrorResponse(502);
 
-		// c) hand it to the client, if it is still connected
 		if (_clients.count(clientFd))
 		{
-			std::cerr << BuildResponse(resp) << std::endl;
 			_clients[clientFd].setOutput(BuildResponse(resp));
+			_clients[clientFd].updateActivity();
 			for (size_t k = 0; k < _fds.size(); k++)
 				if (_fds[k].fd == clientFd)
 					_fds[k].events = POLLOUT;
 		}
-
-		// d) free the job
 		delete h;
 		_cgiJobs.erase(clientFd);
 	}
@@ -280,23 +289,11 @@ Server::Server(const std::vector<ServerConfig> &servers) : _servers(servers)
 	}
 }
 
-bool Server::startFakeCgi(int clientFd)
-{
-	CgiTask task;
-	task.interpreter = "/bin/sh";
-	task.scriptPath = "/home/red1/Desktop/Webserv/www/test.sh";
-	task.workingDirectory = "/home/red1/Desktop/Webserv/www";
-	task.environment.push_back("REQUEST_METHOD=GET");
-	task.stdinBody = "";
-
-	return startCgi(clientFd, task);
-}
-
 bool Server::startCgi(int clientFd, const CgiTask &task)
 {
 	CgiHandler *ch = new CgiHandler();
 	std::string error;
-	if (!ch->start(task, nowMs(), 5000, 1024 * 1024, error))
+	if (!ch->start(task, nowMs(), 20000, 1024 * 1024, error))
 	{
 		std::cerr << "start cgi error: " << error << std::endl;
 		delete ch;
