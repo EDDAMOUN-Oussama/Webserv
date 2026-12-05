@@ -25,14 +25,16 @@ struct Httpresponse
     std::string body;
 };
 
-Httpresponse BuildCgiResponse(std::string &output);
+bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
+Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv);
 Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
-Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpRequestLine & request, bool autoindex); 
+Httpresponse BuildGetResponse(LocationConfig &location,HttpRequestLine &request,ServerConfig &serv);
 std::string BuildResponse(Httpresponse &response);
 std::string GenerateAutoindex(const std::string &physicalPath);
-Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location);
-Httpresponse BuildErrorResponse(int statusCode);
+Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location,ServerConfig &serv);
+Httpresponse BuildErrorResponse(int statusCode,ServerConfig &serv);
 std::string reasonPhrase(int statusCode);
+int ReadFile(const std::string &physicalPath ,std ::string &body);
 std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine &requestpath);
 bool NormalizePath(const std::string &path, std::string &normalized);
 void AddHeader(Httpresponse &response, const std::string &name, const std::string &value);
