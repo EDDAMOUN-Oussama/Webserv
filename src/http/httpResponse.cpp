@@ -1,6 +1,6 @@
 #include "../../include/http/httpResponse.hpp"
 #include "../../include/shared/ConfigTypes.hpp"
-
+#include <algorithm>
 std::string reasonPhrase(int statusCode)
 {
     switch(statusCode)
@@ -117,6 +117,8 @@ std::string BuildResponse(Httpresponse &response)
 
 Httpresponse BuildErrorResponse(int statusCode)
 {
+
+
     Httpresponse response;
     std::ostringstream oss;
 
@@ -163,7 +165,25 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
 
     return physicalPath;
 }
+bool GetAbsolutePath(const std::string &path, std::string &absolutePath)
+{
+    if (path.empty())
+        return false;
 
+    std::string fullPath;
+
+    if (path[0] == '/')              // déjà absolu
+        fullPath = path;
+    else
+    {
+        const char *pwd = std::getenv("PWD");
+        if (pwd == NULL)
+            return false;
+        fullPath = std::string(pwd) + "/" + path;
+    }
+
+    return NormalizePath(fullPath, absolutePath); // enlève "./", "..", "//"
+}
 bool NormalizePath(const std::string &path, std::string &normalized)
 {
     std::vector<std::string> parts;
@@ -517,7 +537,7 @@ std::string SafeRedirectPath(const std::string &rawPath)
 }
 
 
-Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpRequestLine &request, bool autoindex) 
+Httpresponse BuildGetResponse(LocationConfig *location,HttpRequestLine &request) 
 {
     Httpresponse response;
     std::string body;
@@ -531,47 +551,47 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
     HttpRequestLine decodedRequest = request;
     decodedRequest.path = decodedPath;
 
-    std::string physicalPath = GetFilePath(root,location,decodedRequest);
-
+    std::string physicalPath = GetFilePath(location->root,location->path,decodedRequest);
+      std::cout << "physicalPath = " << physicalPath << std::endl;
     if(physicalPath.empty())
         return BuildErrorResponse(403);
-    if(!SecureFilePath(root, physicalPath))
+    if(!SecureFilePath(location->root, physicalPath))
         return BuildErrorResponse(403);
 
-    if(!NoSymlinkInPath(root,physicalPath))
+    if(!NoSymlinkInPath(location->root,physicalPath))
         return BuildErrorResponse(403);
 
 
-    int status = CheckFile(physicalPath);
-    
-    if(status == -1)
-    {   
-        if(rawPath.empty() || rawPath[rawPath.size() - 1] != '/')
+int status = CheckFile(physicalPath);
+
+if(status == -1)
+{ 
+    if(rawPath.empty() || rawPath[rawPath.size() - 1] != '/')
         {
-
+            
             response.version = "HTTP/1.1";
             response.statusCode = 301;
             response.reasonPhrase = reasonPhrase(301);
-
+            
             std::string newLocation = SafeRedirectPath(rawPath) + "/";
-
+            
             if(!request.Query.empty())
-                newLocation += "?" + request.Query;
+            newLocation += "?" + request.Query;
 
-            AddHeader(response, "Location", newLocation);
-            SetBody(response, "");
-            SetContentLength(response);
-
-            return response;
-
-        }
+        AddHeader(response, "Location", newLocation);
+        SetBody(response, "");
+        SetContentLength(response);
+        
+        return response;
+        
+    }
         std::string directoryPath = physicalPath;
         if(directoryPath[directoryPath.size() - 1] != '/')
-            directoryPath += "/";
+        directoryPath += "/";
+    
+        std::string indexPath = directoryPath + location->indexFile;
 
-        std::string indexPath = directoryPath + "index.html";
-
-        if(!SecureFilePath(root, indexPath) || !NoSymlinkInPath(root, indexPath))
+        if(!SecureFilePath(location->root, indexPath) || !NoSymlinkInPath(location->root, indexPath))
             return BuildErrorResponse(403);
 
         status = CheckFile(indexPath);
@@ -580,7 +600,7 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
             physicalPath = indexPath;
         else if(status == 404)
         {
-            if(!autoindex)
+            if(!location->autoIndex)
                 return BuildErrorResponse(403);
         
             body = GenerateAutoindex(directoryPath, decodedPath);
@@ -852,6 +872,7 @@ Httpresponse BuildDeleteResponse(HttpRequestLine &req,std::string &root,std::str
     decodedReq.path = pathDecoded;
 
     std::string pathphysique = GetFilePath(root,location,decodedReq);
+      
     if(pathphysique.empty())
         return BuildErrorResponse(403);
 
@@ -925,16 +946,18 @@ Httpresponse handleResponse(int &status, HttpRequest &req,
     LocationConfig *location = selectlocation(decodedPath,serv);
     if(location == NULL)
         return BuildErrorResponse(404);
+    
+    if(!GetAbsolutePath(location->root, location->root))
+        return BuildErrorResponse(500);
 
-    if (req.requestLine.Method == "GET")
-        return BuildGetResponse(location->root, location->path,
-            req.requestLine, location->autoIndex);
+    if (req.requestLine.Method == "GET" && std::find(location->methods.begin(),location->methods.end(),"GET") != location->methods.end())
+        return BuildGetResponse(location,req.requestLine);
 
-    if (req.requestLine.Method == "POST")
+    if (req.requestLine.Method == "POST" && std::find(location->methods.begin(),location->methods.end(),"POST") != location->methods.end())
         return BuildPostResponse(req, location->uploadDirectory,
             location->path);
 
-    if (req.requestLine.Method == "DELETE")
+    if (req.requestLine.Method == "DELETE" && std::find(location->methods.begin(),location->methods.end(),"DELETE") != location->methods.end())
         return BuildDeleteResponse(req.requestLine, location->root, location->path);
 
     return BuildErrorResponse(405);
