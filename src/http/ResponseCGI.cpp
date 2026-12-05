@@ -28,6 +28,10 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
     LocationConfig *location = selectlocation(decodedPath,srv);
     if(location == NULL)
         return false;
+
+    if(!GetAbsolutePath(Lconf->root, Lconf->root))
+        return BuildErrorResponse(500);
+
     if(location->cgiByExtension.empty())
         return false;
     std::string interpreter;
@@ -78,15 +82,15 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
         return false;
     
     cont.scriptName = scriptName;
+    std::cout << cont.scriptName << std::endl;
     cont.scriptPath = scriptPath;
+    std::cout << cont.scriptPath << std::endl;
     cont.pathInfo = pathInfo;
+    std::cout << cont.pathInfo  << std::endl;
     Lconf = *location;
 
     return true;
 }
-
-
-
 
 
 
