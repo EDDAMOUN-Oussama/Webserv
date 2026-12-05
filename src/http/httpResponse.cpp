@@ -108,7 +108,6 @@ std::string BuildResponse(Httpresponse &response)
         result.append("\r\n");
     }
 
-
     result.append("\r\n");
 
     result.append(response.body);
@@ -116,31 +115,6 @@ std::string BuildResponse(Httpresponse &response)
     return result;
 }
 
-std::string GetErrorResponse(int Status)
-{
-    switch(Status)
-    {
-        case 400:
-            return "Bad Request";
-        case 403:
-            return "Forbidden";
-        case 404:
-            return "Not Found";
-        case 405:
-            return "Method Not Allowed";
-        case 413:
-            return "Content Too Large";
-        case 500:
-            return "Internal Server Error";
-        case 501:
-            return "Not Implemented";
-        case 502:
-            return "Bad Gateway";
-        default:
-            return "Error";
-
-    }
-}
 Httpresponse BuildErrorResponse(int statusCode)
 {
     Httpresponse response;
@@ -148,6 +122,7 @@ Httpresponse BuildErrorResponse(int statusCode)
 
     response.version = "HTTP/1.1";
     response.statusCode = statusCode;
+    
     oss << response.statusCode;
     response.reasonPhrase =reasonPhrase(statusCode);
     
@@ -174,7 +149,6 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
 
     if(requestpath.path.compare(0,location.size(), location) != 0)
         return "";
-    
     if(location != "/" && requestpath.path.size() > location.size())
     {
         if(requestpath.path[location.size()] != '/')
@@ -528,7 +502,6 @@ bool UrlDecode(const std::string &path, std::string &decoded)
             decoded += c;
             i+=2;
                 
-
         }
     }
     return true;
@@ -549,6 +522,7 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
     Httpresponse response;
     std::string body;
     
+
     std::string rawPath = request.path;
     std::string decodedPath;
     if(!UrlDecode(rawPath,decodedPath))
@@ -561,7 +535,6 @@ Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpReque
 
     if(physicalPath.empty())
         return BuildErrorResponse(403);
-
     if(!SecureFilePath(root, physicalPath))
         return BuildErrorResponse(403);
 
@@ -944,7 +917,6 @@ Httpresponse handleResponse(int &status, HttpRequest &req,
 
     if (serv.locations.empty())
         return BuildErrorResponse(500);
-
     std::string decodedPath;
     if(!UrlDecode(req.requestLine.path, decodedPath))
         return BuildErrorResponse(400);
