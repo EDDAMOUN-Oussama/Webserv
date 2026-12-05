@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webserv POST Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 650px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        form {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input, textarea, button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+        }
+
+        button {
+            margin-top: 20px;
+            background: #222;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #444;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Webserv POST Tester</h1>
+
+    <!-- Test 1: application/x-www-form-urlencoded -->
+    <form action="/upload" method="POST">
+        <h2>1. Basic POST Form</h2>
+
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username"
+               placeholder="Enter username" required>
+
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email"
+               placeholder="Enter email" required>
+
+        <label for="message">Message</label>
+        <textarea id="message" name="message"
+                  rows="5" placeholder="Write something..."></textarea>
+
+        <button type="submit">Send POST</button>
+    </form>
+
+    <!-- Test 2: multipart/form-data -->
+    <form action="/upload" method="POST"
+          enctype="multipart/form-data">
+        <h2>2. File Upload POST</h2>
+
+        <label for="filename">Choose a file</label>
+        <input type="file" id="filename" name="file" required>
+
+        <button type="submit">Upload File</button>
+    </form>
+
+    <!-- Test 3: Large POST body -->
+    <form action="/upload" method="POST">
+        <h2>3. Large POST Body</h2>
+
+        <label for="large">Large text payload</label>
+        <textarea id="large" name="large_data" rows="12"
+                  placeholder="Paste a large amount of text here..."></textarea>
+
+        <button type="submit">Send Large POST</button>
+    </form>
+
+</body>
+</html>

@@ -13,6 +13,8 @@ class Client {
         std::string _outbuf;
         size_t _sent;
         time_t _lastActivity;
+        std::string _remoteAddress;
+        unsigned short _remotePort;
     public:
         Client();
         explicit Client(int fd, int listnerFd);
@@ -30,5 +32,9 @@ class Client {
 
         bool isTimedOut(time_t now) const;
         void updateActivity();
+        
+        void setRemote(const std::string& addr, unsigned short port);
+        const std::string& getRemoteAdd() const;
+        unsigned short getRemotePort() const;
         ~Client();
 };
