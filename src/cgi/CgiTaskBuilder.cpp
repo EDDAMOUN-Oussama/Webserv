@@ -8,7 +8,7 @@
 
 CgiRequestContext::CgiRequestContext()
     : scriptPath(), scriptName(), pathInfo(), remoteAddress(),
-      remotePort(0), serverName()
+      remotePort(0)
 {
 }
 
@@ -95,7 +95,6 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
         !isSafeVariable(context.scriptName) ||
         !isSafeVariable(context.pathInfo) ||
         !isSafeVariable(context.remoteAddress) ||
-        !isSafeVariable(context.serverName) ||
         !isSafeVariable(request.requestLine.Target) ||
         !isSafeVariable(request.requestLine.Query))
     {
@@ -158,8 +157,6 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
     addVariable(result, "PATH_INFO", context.pathInfo);
     addVariable(result, "QUERY_STRING", request.requestLine.Query);
     addVariable(result, "SERVER_PROTOCOL", request.requestLine.Version);
-    addVariable(result, "SERVER_NAME",
-                context.serverName.empty() ? server.host : context.serverName);
     addVariable(result, "SERVER_PORT", numberString(server.port));
     addVariable(result, "REMOTE_ADDR", context.remoteAddress);
     if (context.remotePort != 0)
