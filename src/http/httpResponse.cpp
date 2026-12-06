@@ -160,7 +160,7 @@ Httpresponse BuildErrorResponse(int statusCode, ServerConfig &serv)
     AddHeader(response, "Content-Type", "text/html");
 
     if (statusCode == 405)
-        AddHeader(response, "Allow", "GET, POST, DELETE");
+        AddHeader(response, "Allow", "This method not allowed");
 
     SetContentLength(response);
 
@@ -186,7 +186,6 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
         physicalPath = root + partExtra;
     else
         physicalPath = root + "/" + partExtra;
-    
     return physicalPath;
 }
 
@@ -593,12 +592,11 @@ Httpresponse BuildGetResponse(LocationConfig *location,HttpRequestLine &request,
 
 
     int status = CheckFile(physicalPath);
-
+    // std::cout << status << std::endl;
     if(status == -1)
     { 
         if(rawPath.empty() || rawPath[rawPath.size() - 1] != '/')
-            {
-                
+        {
                 response.version = "HTTP/1.1";
                 response.statusCode = 301;
                 response.reasonPhrase = reasonPhrase(301);
@@ -606,7 +604,7 @@ Httpresponse BuildGetResponse(LocationConfig *location,HttpRequestLine &request,
                 std::string newLocation = SafeRedirectPath(rawPath) + "/";
                 
                 if(!request.Query.empty())
-                newLocation += "?" + request.Query;
+                    newLocation += "?" + request.Query;
 
             AddHeader(response, "Location", newLocation);
             SetBody(response, "");
@@ -615,27 +613,28 @@ Httpresponse BuildGetResponse(LocationConfig *location,HttpRequestLine &request,
             return response;
             
         }
-            std::string directoryPath = physicalPath;
-            if(directoryPath[directoryPath.size() - 1] != '/')
-            directoryPath += "/";
-        
-            std::string indexPath = directoryPath + location->indexFile;
+        std::string directoryPath = physicalPath;
+        if(directoryPath[directoryPath.size() - 1] != '/')
+        directoryPath += "/";
+    
+    std::string indexPath = directoryPath + location->indexFile;
+    
+    if(!SecureFilePath(location->root, indexPath) || !NoSymlinkInPath(location->root, indexPath))
+    return BuildErrorResponse(403,serv);
 
-            if(!SecureFilePath(location->root, indexPath) || !NoSymlinkInPath(location->root, indexPath))
-                return BuildErrorResponse(403,serv);
+    status = CheckFile(indexPath);
 
-            status = CheckFile(indexPath);
-
-            if(status == 200)
-                physicalPath = indexPath;
-            else if(status == 404)
-            {
+    if(status == 200)
+    physicalPath = indexPath;
+    else if(status == 404)
+    {
                 if(!location->autoIndex)
-                    return BuildErrorResponse(403,serv);
-            
+                    return BuildErrorResponse(404,serv);
+    
+                std::cout << "test" << std::endl;
                 body = GenerateAutoindex(directoryPath, decodedPath);
                 if(body.empty())
-                    return BuildErrorResponse(403,serv);
+                    return BuildErrorResponse(404,serv);
             
                         
                 response.version ="HTTP/1.1";

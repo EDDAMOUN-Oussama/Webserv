@@ -119,7 +119,7 @@ bool Server::handleRead(size_t i)
 	LocationConfig specifLoc;
 	CgiTaskBuilder build;
 	size_t idx = _listnerToServer[c.getListnerFd()];
-	int rc = parser.ParseRequest(rawReq, req, pos);
+	int rc = parser.ParseRequest(rawReq, req, pos,_servers[idx]);
 	if (rc == 0)
 		return false;
 	std::string error;

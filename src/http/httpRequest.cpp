@@ -1,5 +1,6 @@
 #include "../../include/http/httpRequest.hpp"
 #include "../../include/http/requestparser.hpp"
+#include "../../include/shared/ConfigTypes.hpp"
 
 
 
@@ -217,7 +218,7 @@ int RequestParser::countHeader( HttpRequest &request,  const std::string &name)
 }
 
 
-int RequestParser::ValidateHeaders(HttpRequest &request,unsigned long &Length)
+int RequestParser::ValidateHeaders(HttpRequest &request,unsigned long &Length,ServerConfig &serv)
 {
     request.chunked = false;
     Length = 0;
@@ -262,7 +263,7 @@ int RequestParser::ValidateHeaders(HttpRequest &request,unsigned long &Length)
             return 413;
         Length = std::strtoul(ContentLength->value.c_str(),NULL,10);
         
-        if(Length > MAX_BODY)
+        if(Length > serv.maxBodySize)
             return 413;
     }
     if(request.requestLine.Method =="POST" && nbCL == 0 && transferEncoding == NULL)
@@ -295,7 +296,7 @@ int RequestParser::ParseBody(std::string &req,HttpRequest &request,size_t &pos, 
 
 /*------------------Parsing Body with chunked--------------------*/
 
-int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, size_t &pos)
+int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, size_t &pos,ServerConfig &serv)
 {
     std::string tempbody = "";
     size_t cursor = pos;
@@ -319,7 +320,7 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
         }
         unsigned long chunk_size_number = std::strtoul(chunk_size.c_str(),NULL,16);
         cursor = pos1 + 2;
-        if(tempbody.size() > MAX_BODY || chunk_size_number > MAX_BODY - tempbody.size())
+        if(tempbody.size() > serv.maxBodySize || chunk_size_number > serv.maxBodySize - tempbody.size())
             return -2;
 
         if(chunk_size_number == 0)
@@ -361,7 +362,7 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
 
 /*------------------Request Parsed Done--------------------*/
 
-int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &pos)
+int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &pos,ServerConfig &serv)
 {
     // request = HttpRequest();
     pos = 0;
@@ -395,7 +396,7 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
     if(pos > MAX_HEADERS)
         return 431;
 
-    int  ErrType = ValidateHeaders(request,Length);
+    int  ErrType = ValidateHeaders(request,Length,serv);
     if( ErrType != 1)
         return ErrType;
    
@@ -411,7 +412,7 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
     }
     else if(request.chunked == true)
     {
-        int chunkedbody =  ParseBodyWithChunked(req,request,pos);
+        int chunkedbody =  ParseBodyWithChunked(req,request,pos,serv);
         if(chunkedbody == 0)
             return 0;
         if(chunkedbody == -2)
