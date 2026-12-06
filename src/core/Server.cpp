@@ -125,16 +125,15 @@ bool Server::handleRead(size_t i)
 	std::string error;
 	if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
 	{
-		cont.scriptPath = "/home/red1/Desktop/Webserv/www/cgi/hello.py";
 		std::cout << cont.scriptPath << std::endl;
 		std::cout << cont.scriptName << std::endl;
 		if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
 		{
 			std::cerr << "cgi build error: " << error << std::endl;
-			res = BuildErrorResponse(500);
+			res = BuildErrorResponse(500, _servers[idx]);
 		}
 		else if (!startCgi(_fds[i].fd, task))
-			res = BuildErrorResponse(502);
+			res = BuildErrorResponse(502, _servers[idx]);
 		else
 		{
 			_fds[i].events = 0;
@@ -268,16 +267,21 @@ void Server::processCgi()
 				_fds.erase(_fds.begin() + k);
 			}
 		}
+		//*********HNA FIN  DRTI UPDATE***********************/
+		Client &client = _clients[clientFd];
+
+		std::map<int, size_t>::const_iterator configIt =_listnerToServer.find(client.getListnerFd());
+
 		Httpresponse resp;
 		if (h->getResult().success)
 		{
 			std::string raw = h->getResult().rawOutput;
-			resp = BuildCgiResponse(raw);
+			resp = BuildCgiResponse(raw, _servers[configIt->second]);
 		}
 		else if (h->getResult().timedOut)
-			resp = BuildErrorResponse(504);
+			resp = BuildErrorResponse(504, _servers[configIt->second]);
 		else
-			resp = BuildErrorResponse(502);
+			resp = BuildErrorResponse(502, _servers[configIt->second]);
 
 		if (_clients.count(clientFd))
 		{

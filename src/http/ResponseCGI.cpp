@@ -21,19 +21,22 @@ static std::string ToLower(const std::string &str)
 bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
                 CgiRequestContext &cont,LocationConfig &Lconf)
 {
-        
+    
     std::string decodedPath;
     if(!UrlDecode(req.requestLine.path,decodedPath))
         return false;
     LocationConfig *location = selectlocation(decodedPath,srv);
     if(location == NULL)
         return false;
-
-    if(!GetAbsolutePath(Lconf->root, Lconf->root))
-        return BuildErrorResponse(500);
+    if(!GetAbsolutePath(location->root, location->root))
+    {
+        std::cout << location->root << std::endl;
+        return false;
+    }
 
     if(location->cgiByExtension.empty())
         return false;
+
     std::string interpreter;
     size_t scriptEnd = std::string::npos; 
     std::map<std::string, std::string>::const_iterator it;
@@ -82,11 +85,11 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
         return false;
     
     cont.scriptName = scriptName;
-    std::cout << cont.scriptName << std::endl;
+    std::cout << "test1: "  << cont.scriptName << std::endl;
     cont.scriptPath = scriptPath;
-    std::cout << cont.scriptPath << std::endl;
+    std::cout <<  "test2: "  << cont.scriptPath << std::endl;
     cont.pathInfo = pathInfo;
-    std::cout << cont.pathInfo  << std::endl;
+    std::cout <<  "test3: "   << cont.pathInfo  << std::endl;
     Lconf = *location;
 
     return true;
@@ -120,13 +123,13 @@ static bool StatusHasNoBody(int status)
     return (status < 200 || status == 204 || status == 304);
 }
 
-Httpresponse BuildCgiResponse(std::string &output)
+Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
 {
     Httpresponse response;
     RequestParser parse;
 
     if (output.empty())
-        return BuildErrorResponse(502);
+        return BuildErrorResponse(502,serv);
 
     size_t pos = output.find("\r\n\r\n");
     size_t len = 4;
@@ -138,7 +141,7 @@ Httpresponse BuildCgiResponse(std::string &output)
     }
 
     if (pos == std::string::npos)
-        return BuildErrorResponse(502);
+        return BuildErrorResponse(502,serv);
 
     std::string headersPart = output.substr(0, pos);
     std::string bodyPart = output.substr(pos + len);
@@ -164,7 +167,7 @@ Httpresponse BuildCgiResponse(std::string &output)
         size_t sepa = line.find(':');
 
         if (sepa == std::string::npos || sepa == 0)
-            return BuildErrorResponse(502);
+            return BuildErrorResponse(502,serv);
 
         std::string name = parse.TrimOWS(line.substr(0, sepa));
         std::string value = parse.TrimOWS(line.substr(sepa + 1));
@@ -172,13 +175,13 @@ Httpresponse BuildCgiResponse(std::string &output)
 
         if (value.find('\r') != std::string::npos
             || value.find('\n') != std::string::npos)
-            return BuildErrorResponse(502);
+            return BuildErrorResponse(502,serv);
 
         if (lowerName == "status")
         {
             if (hasStatus || !ParseCgiStatus(value,
                 response.statusCode))
-                return BuildErrorResponse(502);
+                return BuildErrorResponse(502,serv);
 
             hasStatus = true;
         }
