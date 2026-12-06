@@ -119,7 +119,7 @@ bool Server::handleRead(size_t i)
 	LocationConfig specifLoc;
 	CgiTaskBuilder build;
 	size_t idx = _listnerToServer[c.getListnerFd()];
-	int rc = parser.ParseRequest(rawReq, req, pos);
+	int rc = parser.ParseRequest(rawReq, req, pos,_servers[idx]);
 	if (rc == 0)
 		return false;
 	std::string error;
@@ -276,8 +276,11 @@ void Server::processCgi()
 			std::string raw = h->getResult().rawOutput;
 			resp = BuildCgiResponse(raw, _servers[configIt->second]);
 		}
-		else if (h->getResult().timedOut)
+		else if (h->getResult().timedOut) {
+
+			std::cout << "hhhh\n";
 			resp = BuildErrorResponse(504, _servers[configIt->second]);
+		}
 		else
 			resp = BuildErrorResponse(502, _servers[configIt->second]);
 
@@ -315,6 +318,14 @@ bool Server::startCgi(int clientFd, const CgiTask &task)
 	}
 	_cgiJobs[clientFd] = ch;
 	pollfd p;
+	if (ch->stdinFd() >= 0)
+	{
+    	p.fd = ch->stdinFd();
+    	p.events = POLLOUT;
+    	p.revents = 0;
+    	_fds.push_back(p);
+    	_cgiFdToClient[p.fd] = clientFd;
+	}
 	p.fd = ch->stdoutFd();
 	p.events = POLLIN;
 	p.revents = 0;

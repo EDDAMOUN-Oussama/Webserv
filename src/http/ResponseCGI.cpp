@@ -97,9 +97,9 @@ static bool ParseCgiStatus(const std::string &value, int &status)
     if (value.size() < 3)
         return false;
 
-    if (!std::isdigit(static_cast<unsigned char>(value[0]) ||
+    if (!std::isdigit(value[0]) ||
         !std::isdigit(value[1]) ||
-        !std::isdigit(value[2])))
+        !std::isdigit(value[2]))
             return false;
 
     if (value.size() > 3 && value[3] != ' ')
