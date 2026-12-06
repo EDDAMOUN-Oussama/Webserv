@@ -382,7 +382,7 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
     if(result == -2)
         return 505;
     if(result == -3)
-        return 501;
+        return 405; // changed from 501 to 405
     if(pos > MAX_REQUEST_LINE)
         return 414;
 

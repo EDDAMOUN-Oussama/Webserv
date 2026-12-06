@@ -117,33 +117,30 @@ bool Server::handleRead(size_t i)
 	cont.remoteAddress = c.getRemoteAdd();
 	cont.remotePort = c.getRemotePort();
 	LocationConfig specifLoc;
-	// CgiTaskBuilder build;
+	CgiTaskBuilder build;
 	size_t idx = _listnerToServer[c.getListnerFd()];
 	int rc = parser.ParseRequest(rawReq, req, pos);
 	if (rc == 0)
 		return false;
-	// std::string error;
-	// if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
-	// {
-	// 	cont.scriptPath = "/home/red1/Desktop/Webserv/www/cgi/hello.py";
-	// 	std::cout << cont.scriptPath << std::endl;
-	// 	std::cout << cont.scriptName << std::endl;
-	// 	if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
-	// 	{
-	// 		std::cerr << "cgi build error: " << error << std::endl;
-	// 		res = BuildErrorResponse(500);
-	// 	}
-	// 	else if (!startCgi(_fds[i].fd, task))
-	// 		res = BuildErrorResponse(502);
-	// 	else
-	// 	{
-	// 		_fds[i].events = 0;
-	// 		return false;
-	// 	}
-	// 	c.setOutput(BuildResponse(res));
-	// 	_fds[i].events = POLLOUT;
-	// 	return false;
-	// }
+	std::string error;
+	if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
+	{
+		if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
+		{
+			std::cerr << "cgi build error: " << error << std::endl;
+			res = BuildErrorResponse(500, _servers[idx]);
+		}
+		else if (!startCgi(_fds[i].fd, task))
+			res = BuildErrorResponse(502, _servers[idx]);
+		else
+		{
+			_fds[i].events = 0;
+			return false;
+		}
+		c.setOutput(BuildResponse(res));
+		_fds[i].events = POLLOUT;
+		return false;
+	}
 	res = handleResponse(rc, req, _servers[idx]);
 	c.setOutput(BuildResponse(res));
 	_fds[i].events = POLLOUT;
@@ -268,16 +265,21 @@ void Server::processCgi()
 				_fds.erase(_fds.begin() + k);
 			}
 		}
+		//*********HNA FIN  DRTI UPDATE***********************/
+		Client &client = _clients[clientFd];
+
+		std::map<int, size_t>::const_iterator configIt =_listnerToServer.find(client.getListnerFd());
+
 		Httpresponse resp;
 		if (h->getResult().success)
 		{
 			std::string raw = h->getResult().rawOutput;
-			resp = BuildCgiResponse(raw);
+			resp = BuildCgiResponse(raw, _servers[configIt->second]);
 		}
 		else if (h->getResult().timedOut)
-			resp = BuildErrorResponse(504);
+			resp = BuildErrorResponse(504, _servers[configIt->second]);
 		else
-			resp = BuildErrorResponse(502);
+			resp = BuildErrorResponse(502, _servers[configIt->second]);
 
 		if (_clients.count(clientFd))
 		{
@@ -305,7 +307,7 @@ bool Server::startCgi(int clientFd, const CgiTask &task)
 {
 	CgiHandler *ch = new CgiHandler();
 	std::string error;
-	if (!ch->start(task, nowMs(), 20000, 1024 * 1024, error))
+	if (!ch->start(task, nowMs(), 10000, 1024 * 1024, error))
 	{
 		std::cerr << "start cgi error: " << error << std::endl;
 		delete ch;
