@@ -16,6 +16,7 @@
 #include <sys/time.h>
 #include "../cgi/CgiHandler.hpp"
 #include "../cgi/CgiResponseParser.hpp"
+#include "../cgi/CgiTaskBuilder.hpp"
 
 class Server {
     private:

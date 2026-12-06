@@ -107,7 +107,7 @@ std::string BuildResponse(Httpresponse &response)
         result.append(response.headers[i].value);
         result.append("\r\n");
     }
-
+    result.append("Connection: close\r\n"); // added also
     result.append("\r\n");
 
     result.append(response.body);
@@ -175,16 +175,18 @@ std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine 
         return "";
     if(location != "/" && requestpath.path.size() > location.size())
     {
-        if(requestpath.path[location.size()] != '/')
+        if(requestpath.path[location.size() - 1] != '/')
             return "";
     }
 
     std::string partExtra = requestpath.path.substr(location.size());
     if(location == "/")
         physicalPath = root + "/" + partExtra;
-    else
+    else if (root[root.size() - 1] == '/')
         physicalPath = root + partExtra;
-
+    else
+        physicalPath = root + "/" + partExtra;
+    
     return physicalPath;
 }
 
@@ -581,7 +583,6 @@ Httpresponse BuildGetResponse(LocationConfig *location,HttpRequestLine &request,
     decodedRequest.path = decodedPath;
 
     std::string physicalPath = GetFilePath(location->root,location->path,decodedRequest);
-      std::cout << "physicalPath = " << physicalPath << std::endl;
     if(physicalPath.empty())
         return BuildErrorResponse(403,serv);
     if(!SecureFilePath(location->root, physicalPath))
@@ -963,7 +964,8 @@ LocationConfig *selectlocation(std::string &path,ServerConfig &serv)
 Httpresponse handleResponse(int &status, HttpRequest &req,
     ServerConfig &serv)
 {
-    (void)status;
+    if (status != 1) // added
+        return BuildErrorResponse(status, serv); //added
     Httpresponse response;
 
     if (serv.locations.empty())

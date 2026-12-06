@@ -125,8 +125,6 @@ bool Server::handleRead(size_t i)
 	std::string error;
 	if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
 	{
-		std::cout << cont.scriptPath << std::endl;
-		std::cout << cont.scriptName << std::endl;
 		if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
 		{
 			std::cerr << "cgi build error: " << error << std::endl;
@@ -309,7 +307,7 @@ bool Server::startCgi(int clientFd, const CgiTask &task)
 {
 	CgiHandler *ch = new CgiHandler();
 	std::string error;
-	if (!ch->start(task, nowMs(), 20000, 1024 * 1024, error))
+	if (!ch->start(task, nowMs(), 10000, 1024 * 1024, error))
 	{
 		std::cerr << "start cgi error: " << error << std::endl;
 		delete ch;

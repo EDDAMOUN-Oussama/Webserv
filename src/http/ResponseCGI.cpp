@@ -29,10 +29,7 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
     if(location == NULL)
         return false;
     if(!GetAbsolutePath(location->root, location->root))
-    {
-        std::cout << location->root << std::endl;
         return false;
-    }
 
     if(location->cgiByExtension.empty())
         return false;
@@ -85,11 +82,8 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
         return false;
     
     cont.scriptName = scriptName;
-    std::cout << "test1: "  << cont.scriptName << std::endl;
     cont.scriptPath = scriptPath;
-    std::cout <<  "test2: "  << cont.scriptPath << std::endl;
     cont.pathInfo = pathInfo;
-    std::cout <<  "test3: "   << cont.pathInfo  << std::endl;
     Lconf = *location;
 
     return true;
@@ -128,6 +122,7 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
     Httpresponse response;
     RequestParser parse;
 
+        // std::cout << "test -1: " << output << std::endl;
     if (output.empty())
         return BuildErrorResponse(502,serv);
 
@@ -140,6 +135,7 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
         len = 2;
     }
 
+    // std::cout << "test 0: " << output << std::endl;
     if (pos == std::string::npos)
         return BuildErrorResponse(502,serv);
 
@@ -166,6 +162,8 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
 
         size_t sepa = line.find(':');
 
+        // std::cout << "test 1: " << output << std::endl;
+
         if (sepa == std::string::npos || sepa == 0)
             return BuildErrorResponse(502,serv);
 
@@ -173,9 +171,13 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
         std::string value = parse.TrimOWS(line.substr(sepa + 1));
         std::string lowerName = ToLower(name);
 
+        // std::cout << "test 2: " << output << std::endl;
+
         if (value.find('\r') != std::string::npos
             || value.find('\n') != std::string::npos)
             return BuildErrorResponse(502,serv);
+
+        // std::cout << "test 3: " << output << std::endl;
 
         if (lowerName == "status")
         {
