@@ -12,8 +12,9 @@
 #include <dirent.h>
 #include "httpRequest.hpp"
 #include "requestparser.hpp"
-
-#define IS_DIRECTORY -1
+#include "../shared/ConfigTypes.hpp"
+#include "../shared/CgiTypes.hpp"
+#include "../cgi/CgiTaskBuilder.hpp"
 
 struct Httpresponse
 {
@@ -24,15 +25,30 @@ struct Httpresponse
     std::string body;
 };
 
-
-#include "cgi/CgiTaskBuilder.hpp"
-#include "shared/RequestOutcome.hpp"
-
-RequestOutcome handleResponse(ParsedRequest &req, const ServerConfig &serv,
-                              const CgiRequestContext &peer);
-RequestOutcome httpError(int code, const ServerConfig &serv);
-std::string serializeHttp(const HttpResponse &response);
-ParseStatus handleInput(std::string &buffer, const ServerConfig &server,
-                        const CgiRequestContext &peer, RequestOutcome &out,
-                        size_t &consumed);
+bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
+/*this is the first of changed*/
+Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv);
+/*this is the end of changed*/
+Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
+Httpresponse BuildGetResponse(LocationConfig &location,HttpRequestLine &request,ServerConfig &serv);
+std::string BuildResponse(Httpresponse &response);
+std::string GenerateAutoindex(const std::string &physicalPath);
+Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location,ServerConfig &serv);
+Httpresponse BuildErrorResponse(int statusCode,ServerConfig &serv);
+std::string reasonPhrase(int statusCode);
+int ReadFile(const std::string &physicalPath ,std ::string &body);
+std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine &requestpath);
+bool NormalizePath(const std::string &path, std::string &normalized);
+void AddHeader(Httpresponse &response, const std::string &name, const std::string &value);
+void SetContentLength(Httpresponse &response);
+void SetBody(Httpresponse &response, const std::string &body);
+bool SecureFilePath(const std::string &root,const std::string &physicalPath);
+int CheckFile(std::string &physicalPath);
+bool NoSymlinkInPath(const std::string &root, const std::string &path);
+bool UrlDecode(const std::string &path, std::string &decoded);
+LocationConfig *selectlocation(std::string &path,ServerConfig &serv);
+std::string TrimOWS( const std::string &value);
+bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
+                CgiRequestContext &cont,LocationConfig &Lconf);
+bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
 #endif

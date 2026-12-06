@@ -15,7 +15,10 @@ class LocationConfig
 public:
     std::string path;
     std::string root;
-    std::string indexFile;
+    std::string indexFile; 
+/*this is the first of changed*/
+    std::size_t maxBodySize;
+/*this is the end of changed*/
     bool autoIndex;
     std::vector<std::string> methods;
     int redirectStatus;

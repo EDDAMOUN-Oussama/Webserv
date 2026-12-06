@@ -1,17 +1,7 @@
 #include "cgi/CgiManager.hpp"
 
-#include <cerrno>
-#include <cstdlib>
-#include <cstring>
-#include <fcntl.h>
-#include <signal.h>
-#include <sys/wait.h>
-#include <unistd.h>
-
 bool CgiManager::setNonBlocking(int fd)
 {
-    // Pipes created by pipe() start in blocking mode; no flag query is needed.
-    // The macOS Subject permits F_SETFL and O_NONBLOCK.
     return (fcntl(fd, F_SETFL, O_NONBLOCK) >= 0);
 }
 
@@ -78,7 +68,11 @@ bool CgiManager::preparePipes(int input[2], int output[2], std::string &error)
 {
     // Both parent pipe descriptors are explicitly closed in the child before
     // execve(), so marking them FD_CLOEXEC is unnecessary.
-    if (setNonBlocking(input[1]) && setNonBlocking(output[0]))
+/*this is the first of changed*/
+    if (setNonBlocking(input[1]) && setNonBlocking(output[0]) &&
+        fcntl(input[1], F_SETFD, FD_CLOEXEC) != -1 &&
+        fcntl(output[0], F_SETFD, FD_CLOEXEC) != -1)
+/*this is the end of changed*/
         return (true);
 
     const int saved = errno;
@@ -89,9 +83,6 @@ bool CgiManager::preparePipes(int input[2], int output[2], std::string &error)
 
 int CgiManager::duplicateAboveStdio(int fd)
 {
-    // dup() is Subject-allowed and avoids restricted fcntl commands.
-    // Keep temporary low
-    // descriptors open until dup() returns >= 3.
     int held[4] = {-1, -1, -1, -1};
     int count = 0;
     int result = -1;

@@ -39,41 +39,41 @@
 ** - Do not modify shared fields without team review.
 */
 
-class HttpHeader
-{
-    public:
-        std::string name;
-        std::string value;
-};
+// class HttpHeader
+// {
+//     public:
+//         std::string name;
+//         std::string value;
+// };
 
-typedef std::vector<HttpHeader> HeaderList;
+// typedef std::vector<HttpHeader> HeaderList;
 
-class HttpRequest
-{
-    public:
-        std::string method;
-        std::string target;
-        std::string path;
-        std::string query;
-        std::string version;
-        HeaderList headers;
-        std::string body;
-        bool keepAlive;
+// class HttpRequest
+// {
+//     public:
+//         std::string method;
+//         std::string target;
+//         std::string path;
+//         std::string query;
+//         std::string version;
+//         HeaderList headers;
+//         std::string body;
+//         bool keepAlive;
 
-        HttpRequest();
-};
+//         HttpRequest();
+// };
 
-class HttpResponse
-{
-    public:
-        std::string version;
-        int statusCode;
-        HeaderList headers;
-        std::string body;
-        bool closeConnection;
+// class HttpResponse
+// {
+//     public:
+//         std::string version;
+//         int statusCode;
+//         HeaderList headers;
+//         std::string body;
+//         bool closeConnection;
 
-        HttpResponse();
-};
+//         HttpResponse();
+// };
 
 enum ParseStatus
 {

@@ -4,34 +4,26 @@
 #include <signal.h>
 #include <sys/wait.h>
 
-CgiResult::CgiResult()
-    : success(false), timedOut(false), cancelled(false), exitCode(-1),
-      rawOutput(), error()
-{
-}
+CgiResult::CgiResult() : success(false), timedOut(false), cancelled(false), exitCode(-1), rawOutput(), error(){}
 
-CgiHandler::CgiHandler()
-    : _manager(), _task(), _process(), _result(), _started(false),
-      _finished(false), _reaped(false), _waitStatusValid(false),
-      _stopping(false), _killSent(false),
-      _failed(false), _cancelled(false), _timedOut(false),
-      _startedAtMs(0), _stopStartedAtMs(0), _timeoutMs(0),
-      _killGraceMs(1000), _maxOutput(0), _waitStatus(0), _failureReason()
-{
-}
+CgiHandler::CgiHandler(): _manager(), _task(), _process(), _result(), _started(false),  _finished(false), _reaped(false), _waitStatusValid(false),  _stopping(false), _killSent(false),  _failed(false), _cancelled(false), _timedOut(false),  _startedAtMs(0), _stopStartedAtMs(0), _timeoutMs(0),  _killGraceMs(1000), _maxOutput(0), _waitStatus(0), _failureReason(){}
 
 CgiHandler::~CgiHandler()
 {
-    // Emergency best effort only. The normal owner MUST retain the handler
-    // until the child has been reaped via handleCGI().
     if (_process.pid > 0)
+/*this is the first of changed*/
+    {
+/*this is the end of changed*/
         _manager.signalChild(_process, SIGKILL);
+/*this is the first of changed*/
+        int status;
+        while (waitpid(_process.pid, &status, 0) < 0 && errno == EINTR) {}
+    }
+/*this is the end of changed*/
     _manager.cleanup(_process);
 }
 
-bool CgiHandler::start(const CgiTask &task, unsigned long nowMs,
-                       unsigned long timeoutMs, std::size_t maxOutput,
-                       std::string &error)
+bool CgiHandler::start(const CgiTask &task, unsigned long nowMs, unsigned long timeoutMs, std::size_t maxOutput, std::string &error)
 {
     error.clear();
     if (_started)
@@ -188,6 +180,10 @@ CgiHandleStatus CgiHandler::handleCGI(short stdinRevents, short stdoutRevents,
             requestStop(nowMs, _failureReason);
     }
 
+/*this is the first of changed*/
+    if (_process.stdinClosed)
+        std::string().swap(_task.stdinBody);
+/*this is the end of changed*/
     checkChild();
 
     if (!_stopping && _reaped && !_process.stdinClosed)

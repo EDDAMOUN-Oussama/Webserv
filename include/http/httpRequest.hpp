@@ -8,9 +8,10 @@
 #include <cstdlib>
 #include <cerrno>
 #include <sstream>
+#include "../shared/ConfigTypes.hpp"
 
 
-#define MAX_BODY 999999999UL
+// #define MAX_BODY 999999999UL // should be imported for the config
 #define MAX_REQUEST_LINE 8192UL
 #define MAX_HEADERS 16384UL
 
@@ -23,10 +24,14 @@ struct HttpRequestLine
     std::string Version;
 };
 
-#include "shared/HttpTypes.hpp"
+struct HttpHeader
+{
+    std::string name;
+    std::string value;
+};
 
 
-struct ParsedRequest
+struct HttpRequest
 {
     HttpRequestLine requestLine;
     std::vector<HttpHeader> headers;
@@ -35,7 +40,7 @@ struct ParsedRequest
     bool chunked;
     std::string body;
 
-    ParsedRequest() : chunked(false) {}
+    HttpRequest() : chunked(false) {}
 };
 // // 0 = incomplet, 1 = OK, >= 400 = code d'erreur HTTP
 

@@ -1,21 +1,24 @@
 #include "../../include/core/Server.hpp"
 
-#include "cgi/CgiResponseParser.hpp"
-#include <signal.h>
-#include <sys/time.h>
+/*this is the first of changed*/
+#include <csignal>
 #include <netdb.h>
+static volatile sig_atomic_t stopping = 0;
+static void stopServer(int) { stopping = 1; }
+
+static bool setNonBlocking(int fd)
+/*this is the end of changed*/
+{
+/*this is the first of changed*/
+	return fcntl(fd, F_SETFL, O_NONBLOCK) != -1 && fcntl(fd, F_SETFD, FD_CLOEXEC) != -1;
+/*this is the end of changed*/
+}
 
 static unsigned long nowMs()
 {
-    timeval tv;
-    gettimeofday(&tv, NULL);
-    return tv.tv_sec * 1000UL + tv.tv_usec / 1000;
-}
-
-static void setNonBlocking(int fd)
-{
-	fcntl(fd, F_SETFL, O_NONBLOCK);
-    fcntl(fd, F_SETFD, FD_CLOEXEC);
+/*this is the first of changed*/
+    return static_cast<unsigned long>(std::time(NULL)) * 1000UL;
+/*this is the end of changed*/
 }
 
 int Server::createListner(int k)
@@ -23,7 +26,7 @@ int Server::createListner(int k)
 	int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (socket_fd == -1)
 	{
-		perror("socket!");
+		std::cerr << "socket error!\n";
 		return -1;
 	}
 
@@ -31,38 +34,48 @@ int Server::createListner(int k)
 	if (setsockopt(socket_fd, SOL_SOCKET, SO_REUSEADDR,
 				   &enabled, sizeof(enabled)) == -1)
 	{
-		perror("setsockopt!");
+		std::cerr << "setsockopt error!\n";
 		close(socket_fd);
 		return -1;
 	}
 
 	struct sockaddr_in address = {};
 	address.sin_family = AF_INET;
-	addrinfo hints = {};
-    addrinfo *resolved = NULL;
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
-    if (getaddrinfo(_hosts[k].c_str(), NULL, &hints, &resolved) != 0) {
-        close(socket_fd);
-        return -1;
+	if (_hosts[k].empty() || _hosts[k] == "0.0.0.0")
+		address.sin_addr.s_addr = htonl(INADDR_ANY);
+/*this is the first of changed*/
+    else
+    {
+        struct addrinfo hints = {};
+        hints.ai_family = AF_INET;
+        hints.ai_flags = AI_NUMERICHOST;
+        struct addrinfo *result = NULL;
+        if (getaddrinfo(_hosts[k].c_str(), NULL, &hints, &result) != 0)
+        {
+            close(socket_fd);
+            return -1;
+        }
+        address.sin_addr = reinterpret_cast<sockaddr_in*>(result->ai_addr)->sin_addr;
+        freeaddrinfo(result);
     }
-    address.sin_addr = reinterpret_cast<sockaddr_in*>(resolved->ai_addr)->sin_addr;
-    freeaddrinfo(resolved);
+/*this is the end of changed*/
 	address.sin_port = htons(_ports[k]);
 
 	if (bind(socket_fd, (sockaddr *)&address, sizeof(address)) < 0)
 	{
-		perror("bind!");
+		std::cerr << "binding error!\n";
 		close(socket_fd);
 		return -1;
 	}
 	if (listen(socket_fd, SOMAXCONN) < 0)
 	{
-		perror("listen!");
+		std::cerr << "listen error!\n";
 		close(socket_fd);
 		return -1;
 	}
-	setNonBlocking(socket_fd);
+/*this is the first of changed*/
+	if (!setNonBlocking(socket_fd)) { close(socket_fd); return -1; }
+/*this is the end of changed*/
 	std::cout << "server listening on " << _hosts[k] << ':' << _ports[k] << "..." << std::endl;
 	return socket_fd;
 }
@@ -78,27 +91,43 @@ bool Server::isListner(int fd) const
 void Server::closeClient(size_t i)
 {
 	int fd = _fds[i].fd;
-	if (_jobs.count(fd)) {
-        _jobs[fd]->cancel(nowMs());
-        _cancelled.push_back(_jobs[fd]);
-        _jobs.erase(fd);
+/*this is the first of changed*/
+    if (_cgiJobs.count(fd))
+    {
+        CgiHandler *job = _cgiJobs[fd];
+        job->cancel(nowMs());
+        _cancelled.push_back(job);
+        _cgiJobs.erase(fd);
     }
-    close(fd);
-    _clients.erase(fd);
+/*this is the end of changed*/
+	close(fd);
+/*this is the first of changed*/
+    _largeRequests.erase(fd);
+    _waiting.erase(std::remove(_waiting.begin(), _waiting.end(), fd), _waiting.end());
+/*this is the end of changed*/
+	_clients.erase(fd);
 	_fds.erase(_fds.begin() + i);
 }
 
 void Server::acceptClient(int listnerFd)
 {
-	int client_fd = accept(listnerFd, NULL, NULL);
+	struct sockaddr_in addr;
+	socklen_t len = sizeof(addr);
+	int client_fd = accept(listnerFd, (struct sockaddr *)&addr, &len);
 	if (client_fd < 0)
 	{
 		perror("accept!");
 		return;
 	}
-	printf("client connected!, fd = %d\n", client_fd);
-	_clients[client_fd] = Client(client_fd, listnerFd);
-	setNonBlocking(client_fd);
+/*this is the first of changed*/
+	if (!setNonBlocking(client_fd)) { close(client_fd); return; }
+    unsigned long host = ntohl(addr.sin_addr.s_addr);
+    std::ostringstream ip;
+    ip << (host >> 24) << '.' << ((host >> 16) & 255) << '.'
+       << ((host >> 8) & 255) << '.' << (host & 255);
+    _clients[client_fd] = Client(client_fd, listnerFd);
+    _clients[client_fd].setRemote(ip.str(), ntohs(addr.sin_port));
+/*this is the end of changed*/
 	pollfd np;
 	np.fd = client_fd;
 	np.events = POLLIN;
@@ -108,72 +137,69 @@ void Server::acceptClient(int listnerFd)
 
 bool Server::handleRead(size_t i)
 {
-    int fd = _fds[i].fd;
-    Client &client = _clients[fd];
-    if (!client.recvData()) { closeClient(i); return true; }
-    const ServerConfig &server = _servers.at(_listnerToServer[client.getListnerFd()]);
-    CgiRequestContext peer;
-    sockaddr_in address;
-    socklen_t length = sizeof(address);
-    if (getpeername(fd, reinterpret_cast<sockaddr*>(&address), &length) == 0) {
-        peer.remoteAddress = inet_ntoa(address.sin_addr);
-        peer.remotePort = ntohs(address.sin_port);
-    }
-    RequestOutcome out;
-    size_t used;
-    if (handleInput(client.getInput(), server, peer, out, used) == PARSE_NEED_MORE)
+	Client &c = _clients[_fds[i].fd];
+	if (!c.recvData())
+	{
+		printf("client fd=%d is disconnected\n", _fds[i].fd);
+		closeClient(i);
+		return true;
+	}
+/*this is the first of changed*/
+	std::string &rawReq = c.getInput();
+/*this is the end of changed*/
+	HttpRequest req;
+	Httpresponse res;
+	size_t pos = 0;
+	CgiTask task;
+	RequestParser parser;
+	CgiRequestContext cont;
+	cont.remoteAddress = c.getRemoteAdd();
+	cont.remotePort = c.getRemotePort();
+	LocationConfig specifLoc;
+	CgiTaskBuilder build;
+	size_t idx = _listnerToServer[c.getListnerFd()];
+/*this is the first of changed*/
+	int rc = parser.ParseRequest(rawReq, req, pos,_servers[idx], &c.chunkProgress);
+    if (rc == 0)
+    {
+        // Apply back pressure to large transfers while small requests still run.
+        if (rawReq.size() >= 131072 && !_largeRequests.count(c.getFd()))
+        {
+            if (_largeRequests.size() < 4)
+                _largeRequests.insert(c.getFd());
+            else
+            {
+                _waiting.push_back(c.getFd());
+                _fds[i].events = 0;
+            }
+        }
         return false;
-    client.getInput().clear();
-    if (out.kind == OUTCOME_CGI) {
-        CgiHandler *job = new CgiHandler;
-        std::string error;
-        if (job->start(out.cgiTask, nowMs(), 5000, 8 * 1024 * 1024, error)) {
-            _jobs[fd] = job;
-            _fds[i].events = 0;
-            return false;
-        }
-        delete job;
-        out = httpError(502, server);
     }
-    client.setOutput(serializeHttp(out.response));
-    _fds[i].events = POLLOUT;
-    return false;
-}
-
-static short readyFor(const std::map<int, short> &events, int fd)
-{
-    std::map<int, short>::const_iterator it = events.find(fd);
-    return it == events.end() ? 0 : it->second;
-}
-
-void Server::advanceJobs(const std::map<int, short> &events)
-{
-    for (size_t i = 0; i < _fds.size(); ++i) {
-        int fd = _fds[i].fd;
-        if (!_jobs.count(fd)) continue;
-        CgiHandler *job = _jobs[fd];
-        job->handleCGI(readyFor(events, job->stdinFd()),
-                       readyFor(events, job->stdoutFd()), nowMs());
-        if (!job->isFinished()) continue;
-        const CgiResult &result = job->getResult();
-        HttpResponse response;
-        std::string error;
-        if (!result.success || !CgiResponseParser().parse(result.rawOutput, response, error))
-            response = httpError(result.timedOut ? 504 : 502,
-                _servers.at(_listnerToServer[_clients[fd].getListnerFd()])).response;
-        _clients[fd].setOutput(serializeHttp(response));
-        _clients[fd].updateActivity();
-        _fds[i].events = POLLOUT;
-        delete job;
-        _jobs.erase(fd);
-    }
-    for (size_t i = _cancelled.size(); i-- > 0;) {
-        _cancelled[i]->handleCGI(0, 0, nowMs());
-        if (_cancelled[i]->isFinished()) {
-            delete _cancelled[i];
-            _cancelled.erase(_cancelled.begin() + i);
-        }
-    }
+	std::string().swap(rawReq);
+/*this is the end of changed*/
+	std::string error;
+	if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
+	{
+		if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
+		{
+			std::cerr << "cgi build error: " << error << std::endl;
+			res = BuildErrorResponse(500, _servers[idx]);
+		}
+		else if (!startCgi(_fds[i].fd, task))
+			res = BuildErrorResponse(502, _servers[idx]);
+		else
+		{
+			_fds[i].events = 0;
+			return false;
+		}
+		c.setOutput(BuildResponse(res));
+		_fds[i].events = POLLOUT;
+		return false;
+	}
+	res = handleResponse(rc, req, _servers[idx]);
+	c.setOutput(BuildResponse(res));
+	_fds[i].events = POLLOUT;
+	return false;
 }
 
 bool Server::handleWrite(size_t i)
@@ -192,9 +218,13 @@ void Server::checkTimeouts()
 	time_t now = time(NULL);
 	for (size_t j = _fds.size(); j-- > _listners.size();)
 	{
+/*this is the first of changed*/
+		if (_cgiJobs.count(_fds[j].fd) || _fds[j].events == 0)
+/*this is the end of changed*/
+			continue;
 		if (_clients[_fds[j].fd].isTimedOut(now))
 		{
-			printf("client fd=%d timed out\n", _fds[j].fd);
+			std::cout << "client fd=" << _fds[j].fd << "timedout\n";
 			closeClient(j);
 		}
 	}
@@ -202,23 +232,25 @@ void Server::checkTimeouts()
 
 Server::~Server()
 {
-	for (size_t l = 0; l < _fds.size(); l++)
+/*this is the first of changed*/
+    for (std::map<int,CgiHandler*>::iterator it = _cgiJobs.begin(); it != _cgiJobs.end(); ++it)
+        delete it->second;
+    for (size_t i = 0; i < _cancelled.size(); ++i)
+        delete _cancelled[i];
+    for (size_t l = 0; l < _fds.size(); l++)
+/*this is the end of changed*/
 		close(_fds[l].fd);
 }
 
 bool Server::init()
 {
-    signal(SIGPIPE, SIG_IGN);
 	pollfd p;
 
 	for (size_t k = 0; k < _ports.size(); k++)
 	{
 		int fd = createListner(k);
 		if (fd < 0)
-		{
-			perror("create listner!");
 			return false;
-		}
 		_listners.push_back(fd);
 		_listnerToServer[fd] = k;
 		p.fd = fd;
@@ -231,32 +263,56 @@ bool Server::init()
 
 void Server::run()
 {
-	while (true)
+/*this is the first of changed*/
+    signal(SIGPIPE, SIG_IGN);
+    signal(SIGINT, stopServer);
+    signal(SIGTERM, stopServer);
+	while (!stopping)
+/*this is the end of changed*/
 	{
-		std::vector<pollfd> watch(_fds);
-        for (std::map<int,CgiHandler*>::iterator j = _jobs.begin(); j != _jobs.end(); ++j) {
-            pollfd in = {j->second->stdinFd(), POLLOUT, 0};
-            pollfd out = {j->second->stdoutFd(), POLLIN, 0};
-            watch.push_back(in);
-            watch.push_back(out);
+/*this is the first of changed*/
+        while (!_waiting.empty() && _largeRequests.size() < 4)
+        {
+            int fd = _waiting.front();
+            _waiting.pop_front();
+            _largeRequests.insert(fd);
+            _clients.find(fd)->second.updateActivity();
+            for (size_t i = 0; i < _fds.size(); ++i)
+                if (_fds[i].fd == fd) _fds[i].events = POLLIN;
         }
-        int ready = poll(&watch[0], watch.size(), _jobs.empty() && _cancelled.empty() ? 1000 : 50);
+        const size_t sockets = _fds.size();
+        for (std::map<int,CgiHandler*>::iterator it = _cgiJobs.begin(); it != _cgiJobs.end(); ++it)
+        {
+            pollfd input = {it->second->stdinFd(), POLLOUT, 0};
+            pollfd output = {it->second->stdoutFd(), POLLIN, 0};
+            _fds.push_back(input);
+            _fds.push_back(output);
+        }
+        int ready = poll(&_fds[0], _fds.size(), _cgiJobs.empty() && _cancelled.empty() ? 1000 : 20);
+        if (ready >= 0)
+            processCgi(sockets);
+        _fds.resize(sockets);
+/*this is the end of changed*/
 		if (ready < 0)
 		{
-			if (errno == EINTR) continue;
-            perror("poll!");
+/*this is the first of changed*/
+            if (errno == EINTR) continue;
+/*this is the end of changed*/
+			perror("poll!");
 			break;
 		}
-		std::map<int, short> events;
-        for (size_t j = 0; j < watch.size(); ++j) events[watch[j].fd] = watch[j].revents;
-        for (size_t j = 0; j < _fds.size(); ++j) _fds[j].revents = watch[j].revents;
-        advanceJobs(events);
-        for (size_t i = 0; i < _fds.size(); i++)
+		for (size_t i = 0; i < _fds.size(); i++)
 		{
 			if (_fds[i].revents == 0)
 				continue;
+/*this is the first of changed*/
+/*this is the end of changed*/
 			else if (isListner(_fds[i].fd))
-				acceptClient(_fds[i].fd);
+/*this is the first of changed*/
+            {
+                if (_fds[i].revents & POLLIN) acceptClient(_fds[i].fd);
+            }
+/*this is the end of changed*/
 			else if (_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL))
 			{
 				closeClient(i);
@@ -267,14 +323,76 @@ void Server::run()
 			else if ((_fds[i].revents & POLLOUT) && handleWrite(i))
 				i--;
 		}
+/*this is the first of changed*/
+
+/*this is the end of changed*/
 		checkTimeouts();
 	}
 }
 
-Server::Server(std::vector<ServerConfig> servers) : _servers(servers) {
+/*this is the first of changed*/
+void Server::processCgi(size_t slot)
+/*this is the end of changed*/
+{
+/*this is the first of changed*/
+    for (size_t i = _cancelled.size(); i-- > 0;)
+    {
+        if (_cancelled[i]->handleCGI(0, 0, nowMs()) != CGI_HANDLE_RUNNING)
+        {
+            delete _cancelled[i];
+            _cancelled.erase(_cancelled.begin() + i);
+        }
+    }
+    std::map<int,CgiHandler*>::iterator it = _cgiJobs.begin();
+    while (it != _cgiJobs.end())
+    {
+        std::map<int,CgiHandler*>::iterator current = it++;
+        CgiHandler *job = current->second;
+        const short input = _fds[slot++].revents;
+        const short output = _fds[slot++].revents;
+        if (job->handleCGI(input, output, nowMs()) == CGI_HANDLE_RUNNING)
+            continue;
+        Client &client = _clients.find(current->first)->second;
+        ServerConfig &server = _servers[_listnerToServer.find(client.getListnerFd())->second];
+        Httpresponse response;
+        if (job->getResult().success)
+            response = BuildCgiResponse(job->getResult().rawOutput, server);
+        else
+            response = BuildErrorResponse(job->getResult().timedOut ? 504 : 502, server);
+        client.setOutput(BuildResponse(response));
+        client.updateActivity();
+        for (size_t i = 0; i < _fds.size(); ++i)
+            if (_fds[i].fd == current->first)
+                _fds[i].events = POLLOUT;
+        delete job;
+        _cgiJobs.erase(current);
+    }
+/*this is the end of changed*/
+}
+
+Server::Server(const std::vector<ServerConfig> &servers) : _servers(servers)
+{
 	for (size_t i = 0; i < servers.size(); i++)
 	{
 		_ports.push_back(servers[i].port);
 		_hosts.push_back(servers[i].host);
 	}
+}
+
+bool Server::startCgi(int clientFd, const CgiTask &task)
+{
+	CgiHandler *ch = new CgiHandler();
+	std::string error;
+/*this is the first of changed*/
+	if (!ch->start(task, nowMs(), 60000, 128UL * 1024 * 1024, error))
+/*this is the end of changed*/
+	{
+		std::cerr << "start cgi error: " << error << std::endl;
+		delete ch;
+		return false;
+	}
+	_cgiJobs[clientFd] = ch;
+/*this is the first of changed*/
+    return true;
+/*this is the end of changed*/
 }
