@@ -29,8 +29,8 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
     if(location == NULL)
         return false;
 
-    if(!GetAbsolutePath(Lconf->root, Lconf->root))
-        return BuildErrorResponse(500);
+    if(!GetAbsolutePath(Lconf.root, Lconf.root))
+        return false;
 
     if(location->cgiByExtension.empty())
         return false;

@@ -962,5 +962,3 @@ Httpresponse handleResponse(int &status, HttpRequest &req,
 
     return BuildErrorResponse(405);
 }
-
-

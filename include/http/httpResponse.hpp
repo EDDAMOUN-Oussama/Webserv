@@ -46,4 +46,5 @@ LocationConfig *selectlocation(std::string &path,ServerConfig &serv);
 std::string TrimOWS( const std::string &value);
 bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
                 CgiRequestContext &cont,LocationConfig &Lconf);
+bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
 #endif

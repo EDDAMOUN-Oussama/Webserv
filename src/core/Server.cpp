@@ -117,33 +117,33 @@ bool Server::handleRead(size_t i)
 	cont.remoteAddress = c.getRemoteAdd();
 	cont.remotePort = c.getRemotePort();
 	LocationConfig specifLoc;
-	CgiTaskBuilder build;
+	// CgiTaskBuilder build;
 	size_t idx = _listnerToServer[c.getListnerFd()];
 	int rc = parser.ParseRequest(rawReq, req, pos);
 	if (rc == 0)
 		return false;
-	std::string error;
-	if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
-	{
-		cont.scriptPath = "/home/red1/Desktop/Webserv/www/cgi/hello.py";
-		std::cout << cont.scriptPath << std::endl;
-		std::cout << cont.scriptName << std::endl;
-		if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
-		{
-			std::cerr << "cgi build error: " << error << std::endl;
-			res = BuildErrorResponse(500);
-		}
-		else if (!startCgi(_fds[i].fd, task))
-			res = BuildErrorResponse(502);
-		else
-		{
-			_fds[i].events = 0;
-			return false;
-		}
-		c.setOutput(BuildResponse(res));
-		_fds[i].events = POLLOUT;
-		return false;
-	}
+	// std::string error;
+	// if (rc == 1 && prepareCgi(req, _servers[idx], cont, specifLoc))
+	// {
+	// 	cont.scriptPath = "/home/red1/Desktop/Webserv/www/cgi/hello.py";
+	// 	std::cout << cont.scriptPath << std::endl;
+	// 	std::cout << cont.scriptName << std::endl;
+	// 	if (!build.build(req, _servers[idx], specifLoc, cont, task, error))
+	// 	{
+	// 		std::cerr << "cgi build error: " << error << std::endl;
+	// 		res = BuildErrorResponse(500);
+	// 	}
+	// 	else if (!startCgi(_fds[i].fd, task))
+	// 		res = BuildErrorResponse(502);
+	// 	else
+	// 	{
+	// 		_fds[i].events = 0;
+	// 		return false;
+	// 	}
+	// 	c.setOutput(BuildResponse(res));
+	// 	_fds[i].events = POLLOUT;
+	// 	return false;
+	// }
 	res = handleResponse(rc, req, _servers[idx]);
 	c.setOutput(BuildResponse(res));
 	_fds[i].events = POLLOUT;
