@@ -984,12 +984,15 @@ Httpresponse handleResponse(int &status, HttpRequest &req,
         return BuildGetResponse(location,req.requestLine,serv);
 
     if (req.requestLine.Method == "POST" && std::find(location->methods.begin(),location->methods.end(),"POST") != location->methods.end())
+    {
+        std::cout << "test\n";
         return BuildPostResponse(req, location->uploadDirectory,
             location->path,serv);
+    }
 
     if (req.requestLine.Method == "DELETE" && std::find(location->methods.begin(),location->methods.end(),"DELETE") != location->methods.end())
         return BuildDeleteResponse(req.requestLine, location->root, location->path,serv);
-
+    
     return BuildErrorResponse(405,serv);
 }
 
