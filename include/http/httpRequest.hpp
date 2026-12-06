@@ -11,7 +11,7 @@
 #include "../shared/ConfigTypes.hpp"
 
 
-#define MAX_BODY 999999999UL // should be imported for the config
+// #define MAX_BODY 999999999UL // should be imported for the config
 #define MAX_REQUEST_LINE 8192UL
 #define MAX_HEADERS 16384UL
 
