@@ -130,7 +130,7 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
     addVariable(result, "REQUEST_URI", request.requestLine.Target);
     addVariable(result, "SCRIPT_FILENAME", context.scriptPath);
     addVariable(result, "SCRIPT_NAME", context.scriptName);
-    addVariable(result, "PATH_INFO", context.pathInfo);
+    addVariable(result, "PATH_INFO", context.pathInfo.empty() ? request.requestLine.path : context.pathInfo);
     addVariable(result, "QUERY_STRING", request.requestLine.Query);
     addVariable(result, "SERVER_PROTOCOL", request.requestLine.Version);
     addVariable(result, "SERVER_PORT", numberString(server.port));

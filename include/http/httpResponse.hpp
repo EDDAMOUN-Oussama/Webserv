@@ -13,6 +13,8 @@
 #include "httpRequest.hpp"
 #include "requestparser.hpp"
 #include "../shared/ConfigTypes.hpp"
+#include "../shared/CgiTypes.hpp"
+#include "../cgi/CgiTaskBuilder.hpp"
 
 struct Httpresponse
 {
@@ -23,15 +25,28 @@ struct Httpresponse
     std::string body;
 };
 
-
+bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
+Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv);
 Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
-Httpresponse BuildGetResponse(std::string &root, std::string &location,HttpRequestLine & request, bool autoindex); 
+Httpresponse BuildGetResponse(LocationConfig &location,HttpRequestLine &request,ServerConfig &serv);
 std::string BuildResponse(Httpresponse &response);
 std::string GenerateAutoindex(const std::string &physicalPath);
-Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location);
-Httpresponse BuildErrorResponse(int statusCode);
+Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store,std::string &location,ServerConfig &serv);
+Httpresponse BuildErrorResponse(int statusCode,ServerConfig &serv);
 std::string reasonPhrase(int statusCode);
+int ReadFile(const std::string &physicalPath ,std ::string &body);
+std::string GetFilePath(std::string &root,std::string &location,HttpRequestLine &requestpath);
+bool NormalizePath(const std::string &path, std::string &normalized);
 void AddHeader(Httpresponse &response, const std::string &name, const std::string &value);
 void SetContentLength(Httpresponse &response);
 void SetBody(Httpresponse &response, const std::string &body);
+bool SecureFilePath(const std::string &root,const std::string &physicalPath);
+int CheckFile(std::string &physicalPath);
+bool NoSymlinkInPath(const std::string &root, const std::string &path);
+bool UrlDecode(const std::string &path, std::string &decoded);
+LocationConfig *selectlocation(std::string &path,ServerConfig &serv);
+std::string TrimOWS( const std::string &value);
+bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
+                CgiRequestContext &cont,LocationConfig &Lconf);
+bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
 #endif

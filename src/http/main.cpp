@@ -2,14 +2,14 @@
 #include "../../include/http/httpRequest.hpp"
 #include "../../include/http/httpResponse.hpp"
 #include "../../include/shared/ConfigTypes.hpp"
+#include "../../include/shared/CgiTypes.hpp"
+#include "../../include/cgi/CgiTaskBuilder.hpp"
 int main()
 {
-                std::string req = "GET /site/ HTTP/1.1\r\n"
+                std::string req = "GET /cgi/hello.py/hello?name=hassan HTTP/1.1\r\n"
                                   "Host: localhost:8080\r\n"
                                   "Content-Type: text/plain\r\n"
-                                  "Content-Length: 12\r\n"
-                                  "\r\n"
-                                  "hello world!\r\n";
+                                  "\r\n";
                                  
 
 
@@ -49,19 +49,31 @@ int main()
         
         std::cout << request.body <<  std::endl; 
     }*/
-    ServerConfig serv;
+
+    ServerConfig srv;
     LocationConfig location;
 
+    CgiRequestContext  cont;
+    location.path ="/cgi";
+    location.root ="./www/cgi";
+    location.cgiByExtension[".py"] = "/usr/bin/python3";
 
-    serv.root = "../../www";
-    location.root = "../../www";
-    location.path = "/"; 
-    location.uploadDirectory = "/tmp/www";
-    location.autoIndex = false;
+    srv.root ="../../www";
+    srv.locations.push_back(location);
 
-    serv.locations.push_back(location);
-    response = handleResponse(status,request,serv);
-    std::cout << BuildResponse(response) << std::endl;
+    LocationConfig Lconf;
+
+    bool iscgi = prepareCgi(request,srv,cont,Lconf);
+    if (iscgi)
+    {
+        std::cout << cont.scriptName << std::endl;
+        std::cout << cont.scriptPath << std::endl;
+        std::cout << cont.pathInfo << std::endl;
+        std::cout << Lconf.root << std::endl;
+        std::cout << Lconf.path << std::endl;
+    }
+    else
+        std::cout << "Error.\n";
 
     return 0;   
 }

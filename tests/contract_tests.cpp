@@ -1,4 +1,3 @@
-
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -87,6 +86,7 @@ static void testConfigAndRouter()
 static void testHttpRequest()
 {
     RequestParser parser;
+    ServerConfig server;
     HttpRequest request;
     std::size_t consumed = 0;
 
@@ -95,7 +95,7 @@ static void testHttpRequest()
         "Host: localhost\r\n"
         "\r\n";
 
-    check(parser.ParseRequest(raw, request, consumed) == 1,
+    check(parser.ParseRequest(raw, request, consumed, server) == 1,
           "Parse a complete GET request");
 
     check(request.requestLine.Method == "GET",
@@ -121,12 +121,12 @@ static void testHttpRequest()
         "\r\n"
         "ab";
 
-    check(parser.ParseRequest(raw, request, consumed) == 0,
+    check(parser.ParseRequest(raw, request, consumed, server) == 0,
           "Incomplete POST requires more data");
 
     raw += "cde";
 
-    check(parser.ParseRequest(raw, request, consumed) == 1,
+    check(parser.ParseRequest(raw, request, consumed, server) == 1,
           "Complete POST is accepted");
 
     check(request.body == "abcde",
@@ -143,7 +143,7 @@ static void testHttpRequest()
         "0\r\n"
         "\r\n";
 
-    check(parser.ParseRequest(raw, request, consumed) == 1,
+    check(parser.ParseRequest(raw, request, consumed, server) == 1,
           "Parse a valid chunked request");
 
     check(request.body == "test",
@@ -154,6 +154,7 @@ static void testHttpRequest()
 
 static void testHttpResponse()
 {
+    ServerConfig server;
     Httpresponse response;
 
     response.version = "HTTP/1.1";
@@ -180,7 +181,7 @@ static void testHttpResponse()
     check(bytes.substr(bytes.size() - 5) == "Hello",
           "Correct response body");
 
-    Httpresponse error = BuildErrorResponse(404);
+    Httpresponse error = BuildErrorResponse(404, server);
 
     check(error.statusCode == 404,
           "Error response status");

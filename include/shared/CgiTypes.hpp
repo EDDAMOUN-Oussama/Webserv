@@ -60,5 +60,4 @@ class CgiProcess
 
         CgiProcess();
 };
-
 #endif

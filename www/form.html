@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webserv POST Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 650px; margin: 50px auto; padding: 20px; background: #f4f4f4; }
+        h1 { text-align: center; }
+        form { background: white; padding: 25px; border-radius: 10px; margin-bottom: 25px; }
+        label { display: block; margin-top: 15px; font-weight: bold; }
+        input, textarea, button { box-sizing: border-box; width: 100%; padding: 10px; margin-top: 5px; }
+        button { margin-top: 20px; background: #222; color: white; border: none; cursor: pointer; }
+        button:hover { background: #444; }
+        .result { margin-top: 15px; padding: 10px; border-radius: 6px; background: #eee; font-family: monospace; white-space: pre-wrap; word-break: break-all; }
+        .ok { background: #d9f7e4; }
+        .err { background: #fde0e0; }
+        .note { text-align: center; color: #666; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+    <h1>Webserv POST Tester</h1>
+    <p class="note">Kol form kay-sift raw POST l <code>/upload/&lt;smiya&gt;</code> (bla multipart).</p>
+
+    <!-- Test 1: form fields, sent as urlencoded body -->
+    <form id="f1">
+        <h2>1. Basic POST Form</h2>
+
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="Enter username" required>
+
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="Enter email" required>
+
+        <label for="message">Message</label>
+        <textarea id="message" name="message" rows="5" placeholder="Write something..."></textarea>
+
+        <button type="submit">Send POST</button>
+        <div class="result" id="r1" hidden></div>
+    </form>
+
+    <!-- Test 2: file upload, raw body -->
+    <form id="f2">
+        <h2>2. File Upload POST</h2>
+
+        <label for="filename">Choose a file</label>
+        <input type="file" id="filename" name="file" required>
+
+        <button type="submit">Upload File</button>
+        <div class="result" id="r2" hidden></div>
+    </form>
+
+    <!-- Test 3: large body -->
+    <form id="f3">
+        <h2>3. Large POST Body</h2>
+
+        <label for="large">Large text payload</label>
+        <textarea id="large" name="large_data" rows="12" placeholder="Paste a large amount of text here..."></textarea>
+
+        <button type="submit">Send Large POST</button>
+        <div class="result" id="r3" hidden></div>
+    </form>
+
+<script>
+const UPLOAD = '/upload';
+
+async function send(name, body, contentType, out) {
+    out.hidden = false;
+    out.className = 'result';
+    out.textContent = 'Sending...';
+    try {
+        const r = await fetch(UPLOAD + '/' + encodeURIComponent(name), {
+            method: 'POST',
+            headers: { 'Content-Type': contentType },
+            body: body
+        });
+        const text = await r.text();
+        out.className = 'result ' + (r.ok ? 'ok' : 'err');
+        out.textContent = 'Status: ' + r.status + '\nFile: ' + UPLOAD + '/' + name + '\n\n' + text.slice(0, 500);
+    } catch (e) {
+        out.className = 'result err';
+        out.textContent = 'Network error: ' + e;
+    }
+}
+
+const stamp = () => Date.now();
+
+document.getElementById('f1').addEventListener('submit', e => {
+    e.preventDefault();
+    const body = new URLSearchParams(new FormData(e.target)).toString();
+    send('form-' + stamp() + '.txt', body, 'application/x-www-form-urlencoded', document.getElementById('r1'));
+});
+
+document.getElementById('f2').addEventListener('submit', e => {
+    e.preventDefault();
+    const file = document.getElementById('filename').files[0];
+    if (!file) return;
+    send(file.name, file, file.type || 'application/octet-stream', document.getElementById('r2'));
+});
+
+document.getElementById('f3').addEventListener('submit', e => {
+    e.preventDefault();
+    const body = document.getElementById('large').value;
+    send('large-' + stamp() + '.txt', body, 'text/plain', document.getElementById('r3'));
+});
+</script>
+
+</body>
+</html>

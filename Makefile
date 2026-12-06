@@ -21,7 +21,8 @@ SRC = src/main.cpp \
       src/core/Server.cpp \
       src/core/Client.cpp \
       src/http/httpRequest.cpp \
-      src/http/httpResponse.cpp
+      src/http/httpResponse.cpp \
+      src/http/ResponseCGI.cpp
       
 OBJ = $(SRC:src/%.cpp=build/%.o)
 DEP = $(OBJ:.o=.d)
