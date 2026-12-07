@@ -97,9 +97,9 @@ static bool ParseCgiStatus(const std::string &value, int &status)
     if (value.size() < 3)
         return false;
 
-    if (!std::isdigit(static_cast<unsigned char>(value[0]) ||
+    if (!std::isdigit(value[0]) ||
         !std::isdigit(value[1]) ||
-        !std::isdigit(value[2])))
+        !std::isdigit(value[2]))
             return false;
 
     if (value.size() > 3 && value[3] != ' ')
@@ -122,7 +122,7 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
     Httpresponse response;
     RequestParser parse;
 
-        // std::cout << "test -1: " << output << std::endl;
+        std::cout << "test -1: " << output << std::endl;
     if (output.empty())
         return BuildErrorResponse(502,serv);
 
@@ -135,7 +135,7 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
         len = 2;
     }
 
-    // std::cout << "test 0: " << output << std::endl;
+    std::cout << "test 0: " << output << std::endl;
     if (pos == std::string::npos)
         return BuildErrorResponse(502,serv);
 
@@ -162,7 +162,7 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
 
         size_t sepa = line.find(':');
 
-        // std::cout << "test 1: " << output << std::endl;
+        std::cout << "test 1: " << output << std::endl;
 
         if (sepa == std::string::npos || sepa == 0)
             return BuildErrorResponse(502,serv);
@@ -171,13 +171,13 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
         std::string value = parse.TrimOWS(line.substr(sepa + 1));
         std::string lowerName = ToLower(name);
 
-        // std::cout << "test 2: " << output << std::endl;
+        std::cout << "test 2: " << output << std::endl;
 
         if (value.find('\r') != std::string::npos
             || value.find('\n') != std::string::npos)
             return BuildErrorResponse(502,serv);
 
-        // std::cout << "test 3: " << output << std::endl;
+        std::cout << "test 3: " << output << std::endl;
 
         if (lowerName == "status")
         {
@@ -200,6 +200,7 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
 
             AddHeader(response, name, value);
         }
+        std::cout << "test 4: " << output << std::endl;
     }
 
     if (hasLocation && !hasStatus)

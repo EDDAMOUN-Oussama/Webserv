@@ -271,6 +271,11 @@ void Server::processCgi()
 		std::map<int, size_t>::const_iterator configIt =_listnerToServer.find(client.getListnerFd());
 
 		Httpresponse resp;
+		std::cerr << "cgi: success=" << h->getResult().success
+          << " exit=" << h->getResult().exitCode
+          << " timedOut=" << h->getResult().timedOut
+          << " err=" << h->getResult().error
+          << " out=[" << h->getResult().rawOutput << "]" << std::endl;
 		if (h->getResult().success)
 		{
 			std::string raw = h->getResult().rawOutput;
