@@ -196,7 +196,8 @@ bool Server::handleRead(size_t i)
 		_fds[i].events = POLLOUT;
 		return false;
 	}
-	res = handleResponse(rc, req, _servers[idx]);
+	//zdt session
+	res = handleResponse(rc, req, _servers[idx],_sessions);
 	c.setOutput(BuildResponse(res));
 	_fds[i].events = POLLOUT;
 	return false;
@@ -228,6 +229,8 @@ void Server::checkTimeouts()
 			closeClient(j);
 		}
 	}
+	//zdt hada tahowa
+	_sessions.Cleanup();
 }
 
 Server::~Server()
