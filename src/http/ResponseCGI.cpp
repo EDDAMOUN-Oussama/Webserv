@@ -130,7 +130,6 @@ Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv)
     Httpresponse response;
     RequestParser parse;
 
-        // std::cout << "test -1: " << output << std::endl;
     if (output.empty())
         return BuildErrorResponse(502,serv);
 
@@ -143,7 +142,6 @@ Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv)
         len = 2;
     }
 
-    // std::cout << "test 0: " << output << std::endl;
     if (pos == std::string::npos)
         return BuildErrorResponse(502,serv);
 
@@ -170,7 +168,6 @@ Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv)
 
         size_t sepa = line.find(':');
 
-        // std::cout << "test 1: " << output << std::endl;
 
         if (sepa == std::string::npos || sepa == 0)
             return BuildErrorResponse(502,serv);
@@ -179,13 +176,11 @@ Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv)
         std::string value = parse.TrimOWS(line.substr(sepa + 1));
         std::string lowerName = ToLower(name);
 
-        // std::cout << "test 2: " << output << std::endl;
 
         if (value.find('\r') != std::string::npos
             || value.find('\n') != std::string::npos)
             return BuildErrorResponse(502,serv);
 
-        // std::cout << "test 3: " << output << std::endl;
 
         if (lowerName == "status")
         {

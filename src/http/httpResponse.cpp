@@ -600,7 +600,6 @@ Httpresponse BuildGetResponse(LocationConfig *location, HttpRequestLine &request
         return BuildErrorResponse(403, serv);
 
     int status = CheckFile(physicalPath);
-    // std::cout << status << std::endl;
     if (status == -1)
     {
         if (rawPath.empty() || rawPath[rawPath.size() - 1] != '/')
@@ -640,7 +639,6 @@ Httpresponse BuildGetResponse(LocationConfig *location, HttpRequestLine &request
             if (!location->autoIndex)
                 return BuildErrorResponse(404, serv);
 
-            std::cout << "test" << std::endl;
             body = GenerateAutoindex(directoryPath, decodedPath);
             if (body.empty())
                 return BuildErrorResponse(404, serv);
