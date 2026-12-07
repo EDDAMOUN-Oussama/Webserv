@@ -3,6 +3,9 @@
 #include "../../include/shared/ConfigTypes.hpp"
 #include "../../include/cgi/CgiTaskBuilder.hpp"
 #include <sstream>
+/*this is the first of changed*/
+#include <algorithm>
+/*this is the end of changed*/
 #include <cctype>
 
 
@@ -26,7 +29,10 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
     if(!UrlDecode(req.requestLine.path,decodedPath))
         return false;
     LocationConfig *location = selectlocation(decodedPath,srv);
-    if(location == NULL)
+/*this is the first of changed*/
+    if(location == NULL || location->redirectStatus ||
+       std::find(location->methods.begin(), location->methods.end(), req.requestLine.Method) == location->methods.end())
+/*this is the end of changed*/
         return false;
     if(!GetAbsolutePath(location->root, location->root))
         return false;
@@ -117,12 +123,13 @@ static bool StatusHasNoBody(int status)
     return (status < 200 || status == 204 || status == 304);
 }
 
-Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
+/*this is the first of changed*/
+Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv)
+/*this is the end of changed*/
 {
     Httpresponse response;
     RequestParser parse;
 
-        std::cout << "test -1: " << output << std::endl;
     if (output.empty())
         return BuildErrorResponse(502,serv);
 
@@ -135,7 +142,6 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
         len = 2;
     }
 
-    std::cout << "test 0: " << output << std::endl;
     if (pos == std::string::npos)
         return BuildErrorResponse(502,serv);
 
@@ -162,7 +168,6 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
 
         size_t sepa = line.find(':');
 
-        std::cout << "test 1: " << output << std::endl;
 
         if (sepa == std::string::npos || sepa == 0)
             return BuildErrorResponse(502,serv);
@@ -171,13 +176,11 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
         std::string value = parse.TrimOWS(line.substr(sepa + 1));
         std::string lowerName = ToLower(name);
 
-        std::cout << "test 2: " << output << std::endl;
 
         if (value.find('\r') != std::string::npos
             || value.find('\n') != std::string::npos)
             return BuildErrorResponse(502,serv);
 
-        std::cout << "test 3: " << output << std::endl;
 
         if (lowerName == "status")
         {
@@ -217,7 +220,9 @@ Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv)
     }
     else
     {
-        response.body = bodyPart;
+/*this is the first of changed*/
+        response.body.swap(bodyPart);
+/*this is the end of changed*/
         std::ostringstream lenStream;
         lenStream << response.body.size();
     

@@ -1,19 +1,11 @@
+/*this is the first of changed*/
+#include "http/httpResponse.hpp"
+/*this is the end of changed*/
 #include "cgi/CgiTaskBuilder.hpp"
 
-#include <cctype>
-#include <map>
-#include <sstream>
-#include <sys/stat.h>
-#include <unistd.h>
+CgiRequestContext::CgiRequestContext(): scriptPath(), scriptName(), pathInfo(), remoteAddress(), remotePort(0){}
 
-CgiRequestContext::CgiRequestContext()
-    : scriptPath(), scriptName(), pathInfo(), remoteAddress(),
-      remotePort(0)
-{
-}
-
-bool CgiTaskBuilder::equalsIgnoreCase(const std::string &a,
-                                      const std::string &b)
+bool CgiTaskBuilder::equalsIgnoreCase(const std::string &a, const std::string &b)
 {
     if (a.size() != b.size())
         return (false);
@@ -70,8 +62,7 @@ bool CgiTaskBuilder::isSafeVariable(const std::string &value)
             value.find('\n') == std::string::npos);
 }
 
-void CgiTaskBuilder::addVariable(CgiTask &task, const std::string &name,
-                                  const std::string &value)
+void CgiTaskBuilder::addVariable(CgiTask &task, const std::string &name, const std::string &value)
 {
     task.environment.push_back(name + "=" + value);
 }
@@ -83,20 +74,14 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
                            CgiTask &task, std::string &error) const
 {
     error.clear();
-
-    // The filesystem path MUST have been validated for root containment
-    // by the HTTP/Router owner. No filesystem canonicalization is done here.
     if (context.scriptPath.empty() || context.scriptPath[0] != '/' ||
         context.scriptName.empty() || context.scriptName[0] != '/' ||
         (!context.pathInfo.empty() && context.pathInfo[0] != '/') ||
         request.requestLine.path != context.scriptName + context.pathInfo ||
         context.remoteAddress.empty() ||
-        !isSafeVariable(context.scriptPath) ||
-        !isSafeVariable(context.scriptName) ||
-        !isSafeVariable(context.pathInfo) ||
-        !isSafeVariable(context.remoteAddress) ||
-        !isSafeVariable(request.requestLine.Target) ||
-        !isSafeVariable(request.requestLine.Query))
+        !isSafeVariable(context.scriptPath) || !isSafeVariable(context.scriptName) ||
+        !isSafeVariable(context.pathInfo) || !isSafeVariable(context.remoteAddress) ||
+        !isSafeVariable(request.requestLine.Target) || !isSafeVariable(request.requestLine.Query))
     {
         error = "Invalid CGI request context or unchecked script path";
         return (false);
@@ -117,37 +102,36 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
     }
 
     const std::string extension = context.scriptPath.substr(dot);
-    const std::map<std::string, std::string>::const_iterator interpreter =
-        location.cgiByExtension.find(extension);
+    const std::map<std::string, std::string>::const_iterator interpreter = location.cgiByExtension.find(extension);
     if (interpreter == location.cgiByExtension.end())
     {
         error = "CGI interpreter not configured for " + extension;
         return (false);
     }
-    if (interpreter->second.empty() || interpreter->second[0] != '/' ||
-        !isSafeVariable(interpreter->second) ||
-        access(interpreter->second.c_str(), X_OK) != 0)
+/*this is the first of changed*/
+    std::string executable;
+    if (!isSafeVariable(interpreter->second) || !GetAbsolutePath(interpreter->second, executable) || access(executable.c_str(), X_OK) != 0)
+/*this is the end of changed*/
     {
         error = "CGI interpreter is not an executable absolute path";
         return (false);
     }
     struct stat info;
-    if (stat(context.scriptPath.c_str(), &info) != 0 ||
-        !S_ISREG(info.st_mode) ||
-        access(context.scriptPath.c_str(), R_OK) != 0)
+    if (stat(context.scriptPath.c_str(), &info) != 0 || !S_ISREG(info.st_mode) || access(context.scriptPath.c_str(), R_OK) != 0)
     {
         error = "CGI script is not a readable regular file";
         return (false);
     }
 
     CgiTask result;
-    result.interpreter = interpreter->second;
+/*this is the first of changed*/
+    result.interpreter = executable;
+/*this is the end of changed*/
     result.scriptPath = context.scriptPath;
     result.workingDirectory = context.scriptPath.substr(0, slash);
     if (result.workingDirectory.empty())
         result.workingDirectory = "/";
-    result.stdinBody = request.body; // Binary-safe, already dechunked by HTTP.
-
+    result.stdinBody = request.body;
     addVariable(result, "GATEWAY_INTERFACE", "CGI/1.1");
     addVariable(result, "SERVER_SOFTWARE", "webserv");
     addVariable(result, "REQUEST_METHOD", request.requestLine.Method);
@@ -162,7 +146,6 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
     if (context.remotePort != 0)
         addVariable(result, "REMOTE_PORT", numberString(context.remotePort));
     addVariable(result, "CONTENT_LENGTH", numberString(request.body.size()));
-    // php-cgi requires this in environments using force-cgi-redirect.
     addVariable(result, "REDIRECT_STATUS", "200");
 
     bool contentTypePresent = false;
@@ -208,10 +191,16 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
         else
             variables[variable] += ", " + header.value;
     }
-    for (std::map<std::string, std::string>::const_iterator it =
-         variables.begin(); it != variables.end(); ++it)
+    for (std::map<std::string, std::string>::const_iterator it = variables.begin(); it != variables.end(); ++it)
         addVariable(result, it->first, it->second);
 
+/*this is the first of changed*/
+    std::string body;
+    body.swap(result.stdinBody);
+/*this is the end of changed*/
     task = result;
+/*this is the first of changed*/
+    body.swap(task.stdinBody);
+/*this is the end of changed*/
     return (true);
 }

@@ -3,19 +3,15 @@
 
 #include <cstddef>
 #include <string>
+#include <cctype>
+#include <map>
+#include <sstream>
+#include <sys/stat.h>
+#include <unistd.h>
 #include "shared/CgiTypes.hpp"
 #include "shared/ConfigTypes.hpp"
-#include "../http/httpRequest.hpp"
+#include "http/httpRequest.hpp"
 
-/*
-** Contract between HTTP/Core and CGI, defined and owned by Oussama.
-** The HTTP/Router layer supplies the already validated, absolute scriptPath
-** and the once-decoded scriptName.  CGI does not perform URL decoding or
-** trust a filesystem path that has not been checked for root containment.
-**
-** Core supplies remoteAddress (required by CGI/1.1).  Remote port is optional.
-** This class is separate from the team's shared types: no shared edits needed.
-*/
 class CgiRequestContext
 {
     public:
