@@ -3,10 +3,9 @@
 
 #include <cstddef>
 #include <string>
-#include "shared/CgiTypes.hpp"
-#include "shared/ConfigTypes.hpp"
+#include "../shared/CgiTypes.hpp"
+#include "../shared/ConfigTypes.hpp"
 #include "../http/httpRequest.hpp"
-
 /*
 ** Contract between HTTP/Core and CGI, defined and owned by Oussama.
 ** The HTTP/Router layer supplies the already validated, absolute scriptPath

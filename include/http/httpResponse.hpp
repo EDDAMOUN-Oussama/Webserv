@@ -16,6 +16,8 @@
 #include "../shared/CgiTypes.hpp"
 #include "../cgi/CgiTaskBuilder.hpp"
 
+class SessionManager;
+
 struct Httpresponse
 {
     std::string version;
@@ -24,10 +26,9 @@ struct Httpresponse
     std::vector<HttpHeader> headers;
     std::string body;
 };
-
 bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
 Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv);
-Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
+//Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
 Httpresponse BuildGetResponse(LocationConfig &location,HttpRequestLine &request,ServerConfig &serv);
 std::string BuildResponse(Httpresponse &response);
 std::string GenerateAutoindex(const std::string &physicalPath);
@@ -49,4 +50,7 @@ std::string TrimOWS( const std::string &value);
 bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
                 CgiRequestContext &cont,LocationConfig &Lconf);
 bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
+// session:
+Httpresponse handleResponse(int &status, HttpRequest &req,
+    ServerConfig &serv,SessionManager &sessions);
 #endif

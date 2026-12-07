@@ -17,6 +17,7 @@
 #include "../cgi/CgiHandler.hpp"
 #include "../cgi/CgiResponseParser.hpp"
 #include "../cgi/CgiTaskBuilder.hpp"
+#include "../session/session.hpp"
 
 class Server {
     private:
@@ -29,6 +30,8 @@ class Server {
         std::map<int, Client> _clients;
         std::map<int, CgiHandler*> _cgiJobs;
         std::map<int, int> _cgiFdToClient;
+        // zdt session
+        SessionManager _sessions; 
         Server(const Server&);
         Server& operator=(const Server&);
         bool startFakeCgi(int clientFd); // temporary to test binma hassan salla

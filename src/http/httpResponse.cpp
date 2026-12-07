@@ -1,5 +1,6 @@
 #include "../../include/http/httpResponse.hpp"
 #include "../../include/shared/ConfigTypes.hpp"
+#include "../../include/session/session.hpp"
 #include <algorithm>
 std::string reasonPhrase(int statusCode)
 {
@@ -13,10 +14,14 @@ std::string reasonPhrase(int statusCode)
             return "No Content";
         case 301:
             return "Moved Permanently";
+        case 302:
+            return "Found";
         case 400:
             return "Bad Request";
         case 403:
             return "Forbidden";
+        case 401: 
+            return "Unauthorized";
         case 404:
             return "Not Found";
         case 405:
@@ -959,9 +964,10 @@ LocationConfig *selectlocation(std::string &path,ServerConfig &serv)
     }
     return bestLocation;
 }
+// zdt session
 
 Httpresponse handleResponse(int &status, HttpRequest &req,
-    ServerConfig &serv)
+    ServerConfig &serv,SessionManager &sessions)
 {
     if (status != 1) // added
         return BuildErrorResponse(status, serv); //added
@@ -972,6 +978,17 @@ Httpresponse handleResponse(int &status, HttpRequest &req,
     std::string decodedPath;
     if(!UrlDecode(req.requestLine.path, decodedPath))
         return BuildErrorResponse(400,serv);
+
+       // ---- SESSION ROUTES ----
+    if (decodedPath == "/login" && req.requestLine.Method == "POST")
+        return HandleLogin(req, sessions);
+
+    if (decodedPath == "/logout" && req.requestLine.Method == "POST")
+        return HandleLogout(req, sessions);
+
+    if (decodedPath == "/profile" && req.requestLine.Method == "GET")
+        return HandleProfile(req, sessions, serv);
+    // ---- END ----
 
     LocationConfig *location = selectlocation(decodedPath,serv);
     if(location == NULL)
