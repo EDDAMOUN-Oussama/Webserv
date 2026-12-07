@@ -1,23 +1,112 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Webserv POST Test</title>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 650px; margin: 50px auto; padding: 20px; background: #f4f4f4; }
-        h1 { text-align: center; }
-        form { background: white; padding: 25px; border-radius: 10px; margin-bottom: 25px; }
-        label { display: block; margin-top: 15px; font-weight: bold; }
-        input, textarea, button { box-sizing: border-box; width: 100%; padding: 10px; margin-top: 5px; }
-        button { margin-top: 20px; background: #222; color: white; border: none; cursor: pointer; }
-        button:hover { background: #444; }
-        .result { margin-top: 15px; padding: 10px; border-radius: 6px; background: #eee; font-family: monospace; white-space: pre-wrap; word-break: break-all; }
-        .ok { background: #d9f7e4; }
-        .err { background: #fde0e0; }
-        .note { text-align: center; color: #666; font-size: 13px; }
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 650px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        form {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input,
+        textarea,
+        button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+        }
+
+        button {
+            margin-top: 12px;
+            background: #222;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #444;
+        }
+
+        .result {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 6px;
+            background: #eee;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .ok {
+            background: #d9f7e4;
+        }
+
+        .err {
+            background: #fde0e0;
+        }
+
+        .note {
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+        }
+
+        .file-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .file-row:last-child {
+            border-bottom: none;
+        }
+
+        .file-row a {
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .file-row button {
+            width: auto;
+            margin: 0;
+            padding: 6px 12px;
+            background: #b00020;
+        }
+
+        .file-row button:hover {
+            background: #d32f2f;
+        }
     </style>
 </head>
+
 <body>
 
     <h1>Webserv POST Tester</h1>
@@ -62,49 +151,159 @@
         <div class="result" id="r3" hidden></div>
     </form>
 
-<script>
-const UPLOAD = '/upload';
+    <!-- Test 4: list uploaded files and delete them -->
+    <form id="f4" onsubmit="return false">
+        <h2>4. Uploaded files (GET / DELETE)</h2>
+        <button type="button" id="refresh">Refresh list</button>
+        <div class="result" id="files">Loading...</div>
+        <div class="result" id="r4" hidden></div>
+    </form>
 
-async function send(name, body, contentType, out) {
-    out.hidden = false;
-    out.className = 'result';
-    out.textContent = 'Sending...';
-    try {
-        const r = await fetch(UPLOAD + '/' + encodeURIComponent(name), {
-            method: 'POST',
-            headers: { 'Content-Type': contentType },
-            body: body
+    <!-- Test 5: CGI -->
+    <form id="f5" onsubmit="return false">
+        <h2>5. CGI tests</h2>
+
+        <button type="button" onclick="cgi('GET','/cgi/hello.py?name=redouane&x=1')">GET hello.py (query
+            string)</button>
+        <button type="button" onclick="cgi('GET','/cgi/hello.py/extra/path')">GET hello.py + PATH_INFO</button>
+
+        <label for="cgibody">POST body for echo.py / hello.php</label>
+        <textarea id="cgibody" rows="3">hello cgi</textarea>
+        <button type="button" onclick="cgi('POST','/cgi/echo.py', document.getElementById('cgibody').value)">POST
+            echo.py</button>
+
+        <button type="button" onclick="cgi('GET','/cgi/hello.php?name=php')">GET hello.php</button>
+        <button type="button" onclick="cgi('POST','/cgi/hello.php', document.getElementById('cgibody').value)">POST
+            hello.php</button>
+
+        <button type="button" onclick="cgi('GET','/cgi/slow.py')">GET slow.py (3 s)</button>
+        <button type="button" onclick="cgi('GET','/cgi/status.py')">GET status.py (expect 418)</button>
+        <button type="button" onclick="cgi('GET','/cgi/crash.py')">GET crash.py (expect 502)</button>
+        <button type="button" onclick="cgi('GET','/cgi/loop.py')">GET loop.py (expect 504 after 20 s)</button>
+        <button type="button" onclick="cgi('GET','/cgi/nope.py')">GET nope.py (expect 404)</button>
+
+        <div class="result" id="r5" hidden></div>
+    </form>
+    <script>
+        const UPLOAD = '/upload';
+
+        async function send(name, body, contentType, out) {
+            out.hidden = false;
+            out.className = 'result';
+            out.textContent = 'Sending...';
+            try {
+                const r = await fetch(UPLOAD + '/' + encodeURIComponent(name), {
+                    method: 'POST',
+                    headers: { 'Content-Type': contentType },
+                    body: body
+                });
+                const text = await r.text();
+                out.className = 'result ' + (r.ok ? 'ok' : 'err');
+                out.textContent = 'Status: ' + r.status + '\nFile: ' + UPLOAD + '/' + name + '\n\n' + text.slice(0, 500);
+                listFiles();
+            } catch (e) {
+                out.className = 'result err';
+                out.textContent = 'Network error: ' + e;
+            }
+        }
+
+        async function listFiles() {
+            const box = document.getElementById('files');
+            try {
+                const r = await fetch(UPLOAD + '/');
+                if (!r.ok) {
+                    box.textContent = 'List failed: ' + r.status + ' (is autoindex on for /upload ?)';
+                    return;
+                }
+                const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+                const names = [...doc.querySelectorAll('a')]
+                    .map(a => decodeURIComponent(a.getAttribute('href')));
+                box.textContent = '';
+                if (names.length === 0) {
+                    box.textContent = '(no files)';
+                    return;
+                }
+                for (const name of names) {
+                    const row = document.createElement('div');
+                    row.className = 'file-row';
+
+                    const link = document.createElement('a');
+                    link.href = UPLOAD + '/' + encodeURIComponent(name);
+                    link.target = '_blank';
+                    link.textContent = name;
+
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.textContent = 'Delete';
+                    del.onclick = () => deleteFile(name);
+
+                    row.append(link, del);
+                    box.appendChild(row);
+                }
+            } catch (e) {
+                box.textContent = 'Network error: ' + e;
+            }
+        }
+
+        async function deleteFile(name) {
+            const out = document.getElementById('r4');
+            out.hidden = false;
+            out.className = 'result';
+            out.textContent = 'Deleting...';
+            try {
+                const r = await fetch(UPLOAD + '/' + encodeURIComponent(name), { method: 'DELETE' });
+                out.className = 'result ' + (r.ok ? 'ok' : 'err');
+                out.textContent = 'DELETE ' + name + ' -> ' + r.status;
+            } catch (e) {
+                out.className = 'result err';
+                out.textContent = 'Network error: ' + e;
+            }
+            listFiles();
+        }
+
+        async function cgi(method, url, body) {
+            const out = document.getElementById('r5');
+            out.hidden = false;
+            out.className = 'result';
+            out.textContent = method + ' ' + url + ' ...';
+            const t0 = Date.now();
+            try {
+                const r = await fetch(url, { method, body });
+                const text = await r.text();
+                out.className = 'result ' + (r.ok ? 'ok' : 'err');
+                out.textContent = method + ' ' + url + '\nStatus: ' + r.status +
+                    ' (' + (Date.now() - t0) + ' ms)\n\n' + text.slice(0, 1000);
+            } catch (e) {
+                out.className = 'result err';
+                out.textContent = 'Network error: ' + e;
+            }
+        }
+
+        const stamp = () => Date.now();
+
+        document.getElementById('f1').addEventListener('submit', e => {
+            e.preventDefault();
+            const body = new URLSearchParams(new FormData(e.target)).toString();
+            send('form-' + stamp() + '.txt', body, 'application/x-www-form-urlencoded', document.getElementById('r1'));
         });
-        const text = await r.text();
-        out.className = 'result ' + (r.ok ? 'ok' : 'err');
-        out.textContent = 'Status: ' + r.status + '\nFile: ' + UPLOAD + '/' + name + '\n\n' + text.slice(0, 500);
-    } catch (e) {
-        out.className = 'result err';
-        out.textContent = 'Network error: ' + e;
-    }
-}
 
-const stamp = () => Date.now();
+        document.getElementById('f2').addEventListener('submit', e => {
+            e.preventDefault();
+            const file = document.getElementById('filename').files[0];
+            if (!file) return;
+            send(file.name, file, file.type || 'application/octet-stream', document.getElementById('r2'));
+        });
 
-document.getElementById('f1').addEventListener('submit', e => {
-    e.preventDefault();
-    const body = new URLSearchParams(new FormData(e.target)).toString();
-    send('form-' + stamp() + '.txt', body, 'application/x-www-form-urlencoded', document.getElementById('r1'));
-});
+        document.getElementById('f3').addEventListener('submit', e => {
+            e.preventDefault();
+            const body = document.getElementById('large').value;
+            send('large-' + stamp() + '.txt', body, 'text/plain', document.getElementById('r3'));
+        });
 
-document.getElementById('f2').addEventListener('submit', e => {
-    e.preventDefault();
-    const file = document.getElementById('filename').files[0];
-    if (!file) return;
-    send(file.name, file, file.type || 'application/octet-stream', document.getElementById('r2'));
-});
-
-document.getElementById('f3').addEventListener('submit', e => {
-    e.preventDefault();
-    const body = document.getElementById('large').value;
-    send('large-' + stamp() + '.txt', body, 'text/plain', document.getElementById('r3'));
-});
-</script>
+        document.getElementById('refresh').onclick = listFiles;
+        listFiles();
+    </script>
 
 </body>
+
 </html>
