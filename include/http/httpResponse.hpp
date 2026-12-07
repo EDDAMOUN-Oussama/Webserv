@@ -27,8 +27,11 @@ struct Httpresponse
     std::string body;
 };
 bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
-Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv);
-//Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
+/*this is the first of changed*/
+Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv);
+/*this is the end of changed*/
+// j'ajoute parametre session
+Httpresponse handleResponse(int &status, HttpRequest &req, ServerConfig &serv, SessionManager &sessions);
 Httpresponse BuildGetResponse(LocationConfig &location,HttpRequestLine &request,ServerConfig &serv);
 std::string BuildResponse(Httpresponse &response);
 std::string GenerateAutoindex(const std::string &physicalPath);

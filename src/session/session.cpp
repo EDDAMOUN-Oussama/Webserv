@@ -14,13 +14,13 @@ std::map<std::string, std::string> ParseCookies(const std::string &header)
         if (end == std::string::npos)
             end = header.size();
 
-        std::string pair = header.substr(pos, end - pos);   // "SID=abc123"
+        std::string pair = header.substr(pos, end - pos);  
         size_t eq = pair.find('=');
         if (eq != std::string::npos)
         {
             std::string key = pair.substr(0, eq);
             std::string val = pair.substr(eq + 1);
-            size_t s = key.find_first_not_of(" \t");        // 7yed l-espaces
+            size_t s = key.find_first_not_of(" \t");        
             if (s != std::string::npos)
                 key = key.substr(s);
             cookies[key] = val;
@@ -53,7 +53,7 @@ std::string SessionManager::GenerateId()
         id += hex[buf[i] >> 4];
         id += hex[buf[i] & 0x0F];
     }
-    return id;                                 // 32 7arf, ex: "a3f9..."
+    return id;                                 
 }
 
 std::string SessionManager::Create()
@@ -70,12 +70,12 @@ Session *SessionManager::Get(const std::string &id)
     std::map<std::string, Session>::iterator it = _sessions.find(id);
     if (it == _sessions.end())
         return NULL;
-    if (it->second.expires < time(NULL))       // tsala
+    if (it->second.expires < time(NULL))       
     {
         _sessions.erase(it);
         return NULL;
     }
-    it->second.expires = time(NULL) + _ttl;    // jddd l-modda
+    it->second.expires = time(NULL) + _ttl;    
     return &it->second;
 }
 void SessionManager::Destroy(const std::string &id)
@@ -153,7 +153,7 @@ Httpresponse HandleLogin(const HttpRequest &req, SessionManager &sessions)
 {
     std::string user, pass;
     if (!GetFormField(req.body, "user", user) || !GetFormField(req.body, "pass", pass)
-        || user != "hassan" || pass != "1234")        //  test
+        || user.empty())        //  test
     {
         Httpresponse res;
         res.version = "HTTP/1.1";
