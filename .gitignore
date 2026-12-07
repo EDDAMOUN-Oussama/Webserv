@@ -10,4 +10,5 @@ build/
 # Local logs and uploaded user data
 *.log
 www/uploads/*
+www/upload/*
 !www/uploads/.gitkeep
