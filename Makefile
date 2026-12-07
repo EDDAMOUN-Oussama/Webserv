@@ -22,7 +22,9 @@ SRC = src/main.cpp \
       src/core/Client.cpp \
       src/http/httpRequest.cpp \
       src/http/httpResponse.cpp \
-      src/http/ResponseCGI.cpp
+      src/http/ResponseCGI.cpp \
+      src/session/session.cpp \
+      #zdt file session.cpp
       
 OBJ = $(SRC:src/%.cpp=build/%.o)
 DEP = $(OBJ:.o=.d)

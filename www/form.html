@@ -184,6 +184,24 @@
 
         <div class="result" id="r5" hidden></div>
     </form>
+
+      <!-- Test 6: Session & Cookies -->
+    <form id="f6" onsubmit="return false">
+        <h2>6. Session &amp; Cookies</h2>
+
+        <label for="suser">Username</label>
+        <input type="text" id="suser" value="hassan">
+
+        <label for="spass">Password</label>
+        <input type="password" id="spass" value="1234">
+
+        <button type="button" onclick="sessLogin()">Login (POST /login)</button>
+        <button type="button" onclick="sessProfile()">Profile (GET /profile)</button>
+        <button type="button" onclick="sessLogout()">Logout (POST /logout)</button>
+        <button type="button" onclick="showJsCookie()">Look document.cookie</button>
+
+        <div class="result" id="r6" hidden></div>
+    </form>
     <script>
         const UPLOAD = '/upload';
 
@@ -278,7 +296,49 @@
                 out.textContent = 'Network error: ' + e;
             }
         }
+                function show6(text, ok) {
+            const out = document.getElementById('r6');
+            out.hidden = false;
+            out.className = 'result ' + (ok ? 'ok' : 'err');
+            out.textContent = text;
+        }
 
+        async function sessLogin() {
+            const body = new URLSearchParams({
+                user: document.getElementById('suser').value,
+                pass: document.getElementById('spass').value
+            }).toString();
+            try {
+                const r = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body
+                });
+                const text = await r.text();
+                show6('LOGIN -> ' + r.status + (r.redirected ? ' (redirected l ' + r.url + ')' : '') +
+                      '\n\n' + text.slice(0, 300), r.ok);
+            } catch (e) { show6('Network error: ' + e, false); }
+        }
+
+        async function sessProfile() {
+            try {
+                const r = await fetch('/profile');
+                const text = await r.text();
+                show6('PROFILE -> ' + r.status + '\n\n' + text.slice(0, 300), r.ok);
+            } catch (e) { show6('Network error: ' + e, false); }
+        }
+
+        async function sessLogout() {
+            try {
+                const r = await fetch('/logout', { method: 'POST', body: '' });
+                show6('LOGOUT -> ' + r.status + (r.redirected ? ' (redirected l ' + r.url + ')' : ''), r.ok);
+            } catch (e) { show6('Network error: ' + e, false); }
+        }
+
+        function showJsCookie() {
+            show6('document.cookie = "' + document.cookie + '"\n\n' +
+                  '( = HttpOnly kaykhdm, JS ma y9drch yqra SID)', true);
+        }
         const stamp = () => Date.now();
 
         document.getElementById('f1').addEventListener('submit', e => {
