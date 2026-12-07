@@ -1,6 +1,13 @@
 #ifndef CGIMANAGER_HPP
 #define CGIMANAGER_HPP
 
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -31,8 +38,7 @@ class CgiManager
         static bool preparePipes(int input[2], int output[2], std::string &error);
         static void closePipes(int input[2], int output[2]);
         static int duplicateAboveStdio(int fd);
-        static void executeChild(const CgiTask &task, int input[2], int output[2],
-                                 char *const argv[], char *const envp[]);
+        static void executeChild(const CgiTask &task, int input[2], int output[2], char *const argv[], char *const envp[]);
 
     public:
         bool spawn(const CgiTask &task, CgiProcess &process, std::string &error);

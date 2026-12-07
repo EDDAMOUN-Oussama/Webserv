@@ -26,7 +26,9 @@ struct Httpresponse
 };
 
 bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
-Httpresponse BuildCgiResponse(std::string &output,ServerConfig &serv);
+/*this is the first of changed*/
+Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv);
+/*this is the end of changed*/
 Httpresponse handleResponse(int &status, HttpRequest &req,ServerConfig &serv);
 Httpresponse BuildGetResponse(LocationConfig &location,HttpRequestLine &request,ServerConfig &serv);
 std::string BuildResponse(Httpresponse &response);

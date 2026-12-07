@@ -1,5 +1,8 @@
 #include "../../include/http/httpRequest.hpp"
 #include "../../include/http/requestparser.hpp"
+/*this is the first of changed*/
+#include "../../include/http/httpResponse.hpp"
+/*this is the end of changed*/
 #include "../../include/shared/ConfigTypes.hpp"
 
 
@@ -218,6 +221,15 @@ int RequestParser::countHeader( HttpRequest &request,  const std::string &name)
 }
 
 
+/*this is the first of changed*/
+static std::size_t bodyLimit(HttpRequest &request, ServerConfig &server)
+{
+    std::string path;
+    LocationConfig *location = UrlDecode(request.requestLine.path, path) ? selectlocation(path, server) : NULL;
+    return location ? std::min(location->maxBodySize, server.maxBodySize) : server.maxBodySize;
+}
+
+/*this is the end of changed*/
 int RequestParser::ValidateHeaders(HttpRequest &request,unsigned long &Length,ServerConfig &serv)
 {
     request.chunked = false;
@@ -263,7 +275,9 @@ int RequestParser::ValidateHeaders(HttpRequest &request,unsigned long &Length,Se
             return 413;
         Length = std::strtoul(ContentLength->value.c_str(),NULL,10);
         
-        if(Length > serv.maxBodySize)
+/*this is the first of changed*/
+        if(Length > bodyLimit(request,serv))
+/*this is the end of changed*/
             return 413;
     }
     if(request.requestLine.Method =="POST" && nbCL == 0 && transferEncoding == NULL)
@@ -296,10 +310,17 @@ int RequestParser::ParseBody(std::string &req,HttpRequest &request,size_t &pos, 
 
 /*------------------Parsing Body with chunked--------------------*/
 
-int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, size_t &pos,ServerConfig &serv)
+/*this is the first of changed*/
+int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, size_t &pos,ServerConfig &serv, ChunkProgress *progress)
+/*this is the end of changed*/
 {
-    std::string tempbody = "";
-    size_t cursor = pos;
+/*this is the first of changed*/
+    ChunkProgress local;
+    ChunkProgress &state = progress ? *progress : local;
+    std::string &tempbody = state.body;
+    size_t cursor = state.cursor ? state.cursor : pos;
+    const std::size_t limit = bodyLimit(request, serv);
+/*this is the end of changed*/
 
     while(true)
     {
@@ -320,7 +341,9 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
         }
         unsigned long chunk_size_number = std::strtoul(chunk_size.c_str(),NULL,16);
         cursor = pos1 + 2;
-        if(tempbody.size() > serv.maxBodySize || chunk_size_number > serv.maxBodySize - tempbody.size())
+/*this is the first of changed*/
+        if(tempbody.size() > limit || chunk_size_number > limit - tempbody.size())
+/*this is the end of changed*/
             return -2;
 
         if(chunk_size_number == 0)
@@ -337,7 +360,10 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
                 if(trailer.empty())
                     break;
             }
-            request.body = tempbody;
+/*this is the first of changed*/
+            request.body.swap(tempbody);
+            state.cursor = 0;
+/*this is the end of changed*/
             pos = cursor;
             return 1;
         }
@@ -353,6 +379,9 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
         if(req.compare(cursor,2,"\r\n") != 0)
             return -1;
         cursor += 2;
+/*this is the first of changed*/
+        state.cursor = cursor;
+/*this is the end of changed*/
     }
 
     return 1;
@@ -362,9 +391,11 @@ int RequestParser::ParseBodyWithChunked(std::string& req,HttpRequest &request, s
 
 /*------------------Request Parsed Done--------------------*/
 
-int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &pos,ServerConfig &serv)
+/*this is the first of changed*/
+int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &pos,ServerConfig &serv, ChunkProgress *progress)
+/*this is the end of changed*/
 {
-    // request = HttpRequest();
+    request = HttpRequest();
     pos = 0;
 
     if(req.find("\r\n") == std::string::npos && req.size() > MAX_REQUEST_LINE)
@@ -412,7 +443,9 @@ int  RequestParser::ParseRequest(std::string &req, HttpRequest &request,size_t &
     }
     else if(request.chunked == true)
     {
-        int chunkedbody =  ParseBodyWithChunked(req,request,pos,serv);
+/*this is the first of changed*/
+        int chunkedbody =  ParseBodyWithChunked(req,request,pos,serv,progress);
+/*this is the end of changed*/
         if(chunkedbody == 0)
             return 0;
         if(chunkedbody == -2)
