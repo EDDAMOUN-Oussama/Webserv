@@ -10,14 +10,11 @@ SRC = src/main.cpp \
       src/config/ConfigSyntaxParserLocation.cpp \
       src/config/ConfigSyntaxParserValidation.cpp \
       src/config/ListenEndpoint.cpp \
-      src/config/Router.cpp \
       src/shared/ConfigTypes.cpp \
       src/shared/CgiTypes.cpp \
-      src/shared/RequestOutcome.cpp \
       src/cgi/CgiManager.cpp \
       src/cgi/CgiHandler.cpp \
       src/cgi/CgiTaskBuilder.cpp \
-      src/cgi/CgiResponseParser.cpp \
       src/core/Server.cpp \
       src/core/Client.cpp \
       src/http/httpRequest.cpp \

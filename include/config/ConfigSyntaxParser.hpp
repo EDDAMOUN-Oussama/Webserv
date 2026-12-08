@@ -35,14 +35,13 @@ class ConfigSyntaxParser
         bool serverDirective(const std::string &name, const std::vector<std::string> &args,
                              ServerConfig &server, std::vector<ListenEndpoint> &listeners,
                              std::set<std::string> &seen, std::size_t line);
-        bool locationDirective(const std::string &name, const std::vector<std::string> &args,
-                               LocationConfig &location, std::set<std::string> &seen, std::size_t line);
+        bool locationDirective(const std::string &name, const std::vector<std::string> &args, LocationConfig &location, std::set<std::string> &seen, std::size_t line);
         bool parseLocation(LocationConfig &location);
         bool parseServer(ServerConfig &server, std::vector<ListenEndpoint> &listeners);
         bool listenerConflicts(const ListenEndpoint &endpoint) const;
         
     public:
-        explicit ConfigSyntaxParser(const std::vector<ConfigToken> &tokens);
+        ConfigSyntaxParser(const std::vector<ConfigToken> &tokens);
         bool parse(std::vector<ServerConfig> &servers, std::string &error);
 };
 
