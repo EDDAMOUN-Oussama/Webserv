@@ -3,12 +3,8 @@
 #include "../../include/shared/ConfigTypes.hpp"
 #include "../../include/cgi/CgiTaskBuilder.hpp"
 #include <sstream>
-/*this is the first of changed*/
 #include <algorithm>
-/*this is the end of changed*/
 #include <cctype>
-
-
 
 static std::string ToLower(const std::string &str)
 {
@@ -24,15 +20,12 @@ static std::string ToLower(const std::string &str)
 bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
                 CgiRequestContext &cont,LocationConfig &Lconf)
 {
-    
     std::string decodedPath;
     if(!UrlDecode(req.requestLine.path,decodedPath))
         return false;
     LocationConfig *location = selectlocation(decodedPath,srv);
-/*this is the first of changed*/
     if(location == NULL || location->redirectStatus ||
        std::find(location->methods.begin(), location->methods.end(), req.requestLine.Method) == location->methods.end())
-/*this is the end of changed*/
         return false;
     if(!GetAbsolutePath(location->root, location->root))
         return false;
@@ -95,9 +88,6 @@ bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
     return true;
 }
 
-
-
-
 static bool ParseCgiStatus(const std::string &value, int &status)
 {
     if (value.size() < 3)
@@ -123,9 +113,7 @@ static bool StatusHasNoBody(int status)
     return (status < 200 || status == 204 || status == 304);
 }
 
-/*this is the first of changed*/
 Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv)
-/*this is the end of changed*/
 {
     Httpresponse response;
     RequestParser parse;
@@ -219,9 +207,7 @@ Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv)
     }
     else
     {
-/*this is the first of changed*/
         response.body.swap(bodyPart);
-/*this is the end of changed*/
         std::ostringstream lenStream;
         lenStream << response.body.size();
     

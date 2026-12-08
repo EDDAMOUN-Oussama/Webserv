@@ -1,6 +1,6 @@
 NAME     = webserv
 CXX      = c++
-CXXFLAGS = -Wall -Wextra -Werror -std=c++98 -Iinclude -MMD -MP -g
+CXXFLAGS = -Wall -Wextra -Werror -std=c++98 -Iinclude
 
 SRC = src/main.cpp \
       src/config/ConfigLexer.cpp \
@@ -24,7 +24,6 @@ SRC = src/main.cpp \
       src/http/httpResponse.cpp \
       src/http/ResponseCGI.cpp \
       src/session/session.cpp \
-      #zdt file session.cpp
       
 OBJ = $(SRC:src/%.cpp=build/%.o)
 DEP = $(OBJ:.o=.d)

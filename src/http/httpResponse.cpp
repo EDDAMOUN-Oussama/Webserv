@@ -2,6 +2,7 @@
 #include "../../include/shared/ConfigTypes.hpp"
 #include "../../include/session/session.hpp"
 #include <algorithm>
+
 std::string reasonPhrase(int statusCode)
 {
     switch (statusCode)
@@ -14,7 +15,6 @@ std::string reasonPhrase(int statusCode)
         return "No Content";
     case 301:
         return "Moved Permanently";
-    /*this is the first of changed*/
     case 302:
         return "Found";
     case 303:
@@ -25,7 +25,6 @@ std::string reasonPhrase(int statusCode)
         return "Permanent Redirect";
     case 504:
         return "Gateway Timeout";
-    /*this is the end of changed*/
     case 400:
         return "Bad Request";
     case 403:
@@ -115,7 +114,7 @@ std::string BuildResponse(Httpresponse &response)
         result.append(response.headers[i].value);
         result.append("\r\n");
     }
-    result.append("Connection: close\r\n"); // added also
+    result.append("Connection: close\r\n");
     result.append("\r\n");
 
     result.append(response.body);
@@ -175,24 +174,18 @@ Httpresponse BuildErrorResponse(int statusCode, ServerConfig &serv)
     return response;
 }
 
-/*this is the first of changed*/
 bool isPathInsideLocation(std::string &path, std::string &location);
-/*this is the end of changed*/
 std::string GetFilePath(std::string &root, std::string &location, HttpRequestLine &requestpath)
 {
     std::string physicalPath = "";
 
-    /*this is the first of changed*/
     if (root.empty() || !isPathInsideLocation(requestpath.path, location))
-        /*this is the end of changed*/
         return "";
-    /*this is the first of changed*/
     std::string suffix = requestpath.path.substr(location.size());
     physicalPath = root;
     if (!suffix.empty() && suffix[0] != '/' && root[root.size() - 1] != '/')
         physicalPath += '/';
     physicalPath += suffix;
-    /*this is the end of changed*/
     return physicalPath;
 }
 
@@ -302,7 +295,6 @@ std::string GetContentType(const std::string &physicalPath)
         return "text/html";
     else if (extension == ".css")
         return "text/css";
-    // changed start
     else if (extension == ".mp4")
         return "video/mp4";
     else if (extension == ".webm")
@@ -313,7 +305,6 @@ std::string GetContentType(const std::string &physicalPath)
         return "audio/mpeg";
     else if (extension == ".svg")
         return "image/svg+xml";
-    // changed end
     else if (extension == ".js")
         return "application/javascript";
     else if (extension == ".jpg" || extension == ".jpeg")
@@ -381,8 +372,6 @@ int ReadFile(const std::string &physicalPath, std::string &body)
     {
         if (bytesRead < 0)
         {
-            /*this is the first of changed*/
-            /*this is the end of changed*/
             close(fd);
             return 500;
         }
@@ -629,9 +618,7 @@ Httpresponse BuildGetResponse(LocationConfig *location, HttpRequestLine &request
         if (!SecureFilePath(location->root, indexPath) || !NoSymlinkInPath(location->root, indexPath))
             return BuildErrorResponse(403, serv);
 
-        /*this is the first of changed*/
         status = location->indexFile.empty() ? 404 : CheckFile(indexPath);
-        /*this is the end of changed*/
 
         if (status == 200)
             physicalPath = indexPath;
@@ -719,8 +706,6 @@ int WriteUploadFile(int &fd, std::string &body)
         bytes = write(fd, body.c_str() + pos, body.size() - pos);
         if (bytes == -1)
         {
-            /*this is the first of changed*/
-            /*this is the end of changed*/
             return -1;
         }
         if (bytes == 0)
@@ -793,9 +778,7 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store, 
     }
 
     HttpHeader *ContentType = parser.FindHeader(request, "Content-Type");
-    /*this is the first of changed*/
     if (ContentType && ContentType->value.find("multipart/form-data") != std::string::npos)
-        /*this is the end of changed*/
         return BuildErrorResponse(501, serv);
 
     std::string path = request.requestLine.path;
@@ -810,13 +793,9 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store, 
     if (!isPathInsideLocation(path, location))
         return BuildErrorResponse(403, serv);
 
-    /*this is the first of changed*/
     const bool anonymous = path == location || path == location + "/";
     std::string filename = anonymous ? "upload" : path.substr(path.find_last_of('/') + 1);
-    /*this is the end of changed*/
 
-    /*this is the first of changed*/
-    /*this is the end of changed*/
     if (filename.empty() || filename.find('/') != std::string::npos || filename.find('\\') != std::string::npos || filename == "." || filename == "..")
         return BuildErrorResponse(400, serv);
     if (filename[0] == '.')
@@ -848,7 +827,6 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store, 
         return BuildErrorResponse(403, serv);
 
     int fd = -1;
-    /*this is the first of changed*/
     if (anonymous)
     {
         static unsigned long serial = 0;
@@ -863,7 +841,6 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store, 
     }
     else
         status = CreateUploadFile(filePath, fd);
-    /*this is the end of changed*/
     if (status != 201)
         return BuildErrorResponse(status, serv);
 
@@ -887,9 +864,7 @@ Httpresponse BuildPostResponse(HttpRequest &request, std::string &upload_store, 
     response.statusCode = 201;
     response.reasonPhrase = reasonPhrase(201);
 
-    /*this is the first of changed*/
     AddHeader(response, "Location", anonymous ? location + (location[location.size() - 1] == '/' ? "" : "/") + filePath.substr(filePath.rfind('/') + 1) : request.requestLine.path);
-    /*this is the end of changed*/
     AddHeader(response, "Content-Type", "text/plain");
     SetBody(response, "File Uploaded successfully");
     SetContentLength(response);
@@ -973,12 +948,11 @@ LocationConfig *selectlocation(std::string &path, ServerConfig &serv)
     }
     return bestLocation;
 }
-// zdt session
 
 Httpresponse handleResponse(int &status, HttpRequest &req, ServerConfig &serv, SessionManager &sessions)
 {
-    if (status != 1)                             // added
-        return BuildErrorResponse(status, serv); // added
+    if (status != 1)
+        return BuildErrorResponse(status, serv);
     Httpresponse response;
 
     if (serv.locations.empty())
@@ -1000,7 +974,6 @@ Httpresponse handleResponse(int &status, HttpRequest &req, ServerConfig &serv, S
     if (location == NULL)
         return BuildErrorResponse(404, serv);
 
-    /*this is the first of changed*/
     if (std::find(location->methods.begin(), location->methods.end(), req.requestLine.Method) == location->methods.end())
         return BuildErrorResponse(405, serv);
     if (location->redirectStatus)
@@ -1012,7 +985,6 @@ Httpresponse handleResponse(int &status, HttpRequest &req, ServerConfig &serv, S
         SetContentLength(response);
         return response;
     }
-    /*this is the end of changed*/
     if (!GetAbsolutePath(location->root, location->root))
         return BuildErrorResponse(500, serv);
 
@@ -1021,10 +993,8 @@ Httpresponse handleResponse(int &status, HttpRequest &req, ServerConfig &serv, S
 
     if (req.requestLine.Method == "POST" && std::find(location->methods.begin(), location->methods.end(), "POST") != location->methods.end())
     {
-        /*this is the first of changed*/
         if (!location->uploadEnabled)
             return BuildErrorResponse(405, serv);
-        /*this is the end of changed*/
         return BuildPostResponse(req, location->uploadDirectory,
                                  location->path, serv);
     }

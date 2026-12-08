@@ -2,7 +2,6 @@
 #include "../../include/http/httpResponse.hpp"
 #include "../../include/http/httpResponse.hpp"
 
-
 std::map<std::string, std::string> ParseCookies(const std::string &header)
 {
     std::map<std::string, std::string> cookies;
@@ -129,7 +128,6 @@ static Httpresponse MakeRedirect(const std::string &target)
     return res;
 }
 
-// body b7al: user=kenza&pass=1234
 static bool GetFormField(const std::string &body, const std::string &key, std::string &out)
 {
     std::string needle = key + "=";
@@ -153,7 +151,7 @@ Httpresponse HandleLogin(const HttpRequest &req, SessionManager &sessions)
 {
     std::string user, pass;
     if (!GetFormField(req.body, "user", user) || !GetFormField(req.body, "pass", pass)
-        || user.empty())        //  test
+        || user.empty())
     {
         Httpresponse res;
         res.version = "HTTP/1.1";
@@ -175,7 +173,7 @@ Httpresponse HandleLogout(const HttpRequest &req, SessionManager &sessions)
     if (SessionFromRequest(req, sessions, sid))
         sessions.Destroy(sid);
     Httpresponse res = MakeRedirect("/");
-    SetSessionCookie(res, "", 0);                    // Max-Age=0 kaymsa7 cookie
+    SetSessionCookie(res, "", 0);
     return res;
 }
 Httpresponse HandleProfile(const HttpRequest &req, SessionManager &sessions, ServerConfig &serv)
@@ -200,7 +198,7 @@ void SessionManager::Cleanup()
     while (it != _sessions.end())
     {
         if (it->second.expires < now)
-            _sessions.erase(it++);   // ++ 9bl erase, bach iterator ma ybqach m9tou3
+            _sessions.erase(it++);
         else
             ++it;
     }

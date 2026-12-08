@@ -1,8 +1,6 @@
 #pragma once
 
-/*this is the first of changed*/
 #include "../http/requestparser.hpp"
-/*this is the end of changed*/
 #include <ctime>
 #include <string>
 #include <cstddef>
@@ -19,9 +17,7 @@ class Client {
         std::string _remoteAddress;
         unsigned short _remotePort;
     public:
-/*this is the first of changed*/
         ChunkProgress chunkProgress;
-/*this is the end of changed*/
         Client();
         explicit Client(int fd, int listnerFd);
         int getFd() const;
@@ -31,9 +27,7 @@ class Client {
         bool recvData();
 
         void setOutput(const std::string& res);
-/*this is the first of changed*/
         std::string& getInput();
-/*this is the end of changed*/
 
         bool hasFullReq() const;
         bool isDoneSending() const;

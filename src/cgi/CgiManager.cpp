@@ -66,13 +66,9 @@ bool CgiManager::createPipes(int input[2], int output[2], std::string &error)
 
 bool CgiManager::preparePipes(int input[2], int output[2], std::string &error)
 {
-    // Both parent pipe descriptors are explicitly closed in the child before
-    // execve(), so marking them FD_CLOEXEC is unnecessary.
-/*this is the first of changed*/
     if (setNonBlocking(input[1]) && setNonBlocking(output[0]) &&
         fcntl(input[1], F_SETFD, FD_CLOEXEC) != -1 &&
         fcntl(output[0], F_SETFD, FD_CLOEXEC) != -1)
-/*this is the end of changed*/
         return (true);
 
     const int saved = errno;
@@ -218,7 +214,6 @@ CgiIoStatus CgiManager::onStdinWritable(CgiProcess &process,
     if (amount > 16384)
         amount = 16384;
 
-    // Exactly one write per matching POLLOUT notification.
     const ssize_t count = write(process.stdinFd,
                                 task.stdinBody.data() + process.writtenToChild,
                                 amount);
@@ -233,7 +228,6 @@ CgiIoStatus CgiManager::onStdinWritable(CgiProcess &process,
         return (CGI_IO_PROGRESS);
     }
 
-    // No errno inspection after write(): retry only after a NEW poll event.
     return (CGI_IO_PENDING);
 }
 
@@ -244,7 +238,6 @@ CgiIoStatus CgiManager::onStdoutReadable(CgiProcess &process,
         return (CGI_IO_CLOSED);
 
     char buffer[8192];
-    // Exactly one read per matching POLLIN/POLLHUP notification.
     const ssize_t count = read(process.stdoutFd, buffer, sizeof(buffer));
     if (count > 0)
     {
@@ -261,7 +254,6 @@ CgiIoStatus CgiManager::onStdoutReadable(CgiProcess &process,
         return (CGI_IO_CLOSED);
     }
 
-    // No errno inspection after read(): await new readiness or timeout.
     return (CGI_IO_PENDING);
 }
 
@@ -303,5 +295,4 @@ void CgiManager::cleanup(CgiProcess &process)
 {
     closeStdin(process);
     closeStdout(process);
-    // Caller must keep the job alive until tryReap() reports completion.
 }

@@ -7,36 +7,6 @@
 #include <vector>
 #include <sys/types.h>
 
-/*
-** SHARED CONTRACT: CGI
-**
-** OWNER: Oussama (Config + CGI)
-**
-** HASSAN (HTTP):
-** - Creates CgiTask when a request requires CGI.
-** - Resolves and validates the script path.
-** - Provides the request body and CGI environment.
-** - Converts CGI output into an HTTP response.
-**
-** OUSSAMA (CGI):
-** - Receives CgiTask from the HTTP handler.
-** - Creates pipes and starts the child process.
-** - Uses fork(), dup2() and execve().
-** - Manages CGI execution and process cleanup.
-**
-** REDOUANE (CORE):
-** - Registers CGI pipe FDs in the single EventLoop.
-** - Monitors POLLIN and POLLOUT readiness.
-** - Calls CGI callbacks only after poll readiness.
-** - Coordinates timeouts and client disconnections.
-**
-** IMPORTANT:
-** - CGI pipes must be non-blocking.
-** - No blocking wait for CGI execution.
-** - CgiManager owns process and FD cleanup.
-** - Changes to these classes require team review.
-*/
-
 class CgiTask
 {
     public:

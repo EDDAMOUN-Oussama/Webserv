@@ -108,10 +108,8 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
         error = "CGI interpreter not configured for " + extension;
         return (false);
     }
-/*this is the first of changed*/
     std::string executable;
     if (!isSafeVariable(interpreter->second) || !GetAbsolutePath(interpreter->second, executable) || access(executable.c_str(), X_OK) != 0)
-/*this is the end of changed*/
     {
         error = "CGI interpreter is not an executable absolute path";
         return (false);
@@ -124,9 +122,7 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
     }
 
     CgiTask result;
-/*this is the first of changed*/
     result.interpreter = executable;
-/*this is the end of changed*/
     result.scriptPath = context.scriptPath;
     result.workingDirectory = context.scriptPath.substr(0, slash);
     if (result.workingDirectory.empty())
@@ -194,13 +190,9 @@ bool CgiTaskBuilder::build(const HttpRequest &request,
     for (std::map<std::string, std::string>::const_iterator it = variables.begin(); it != variables.end(); ++it)
         addVariable(result, it->first, it->second);
 
-/*this is the first of changed*/
     std::string body;
     body.swap(result.stdinBody);
-/*this is the end of changed*/
     task = result;
-/*this is the first of changed*/
     body.swap(task.stdinBody);
-/*this is the end of changed*/
     return (true);
 }

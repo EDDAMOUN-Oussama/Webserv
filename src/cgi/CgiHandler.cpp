@@ -11,15 +11,11 @@ CgiHandler::CgiHandler(): _manager(), _task(), _process(), _result(), _started(f
 CgiHandler::~CgiHandler()
 {
     if (_process.pid > 0)
-/*this is the first of changed*/
     {
-/*this is the end of changed*/
         _manager.signalChild(_process, SIGKILL);
-/*this is the first of changed*/
         int status;
         while (waitpid(_process.pid, &status, 0) < 0 && errno == EINTR) {}
     }
-/*this is the end of changed*/
     _manager.cleanup(_process);
 }
 
@@ -37,7 +33,7 @@ bool CgiHandler::start(const CgiTask &task, unsigned long nowMs, unsigned long t
         return (false);
     }
 
-    _task = task; // Own the request body and environment until the child exits.
+    _task = task;
     if (!_manager.spawn(_task, _process, error))
         return (false);
 
@@ -180,10 +176,8 @@ CgiHandleStatus CgiHandler::handleCGI(short stdinRevents, short stdoutRevents,
             requestStop(nowMs, _failureReason);
     }
 
-/*this is the first of changed*/
     if (_process.stdinClosed)
         std::string().swap(_task.stdinBody);
-/*this is the end of changed*/
     checkChild();
 
     if (!_stopping && _reaped && !_process.stdinClosed)
