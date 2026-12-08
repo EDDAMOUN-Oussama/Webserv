@@ -26,7 +26,7 @@ struct Httpresponse
     std::vector<HttpHeader> headers;
     std::string body;
 };
-bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
+
 Httpresponse BuildCgiResponse(const std::string &output,ServerConfig &serv);
 Httpresponse handleResponse(int &status, HttpRequest &req, ServerConfig &serv, SessionManager &sessions);
 Httpresponse BuildGetResponse(LocationConfig &location,HttpRequestLine &request,ServerConfig &serv);
@@ -46,10 +46,8 @@ int CheckFile(std::string &physicalPath);
 bool NoSymlinkInPath(const std::string &root, const std::string &path);
 bool UrlDecode(const std::string &path, std::string &decoded);
 LocationConfig *selectlocation(std::string &path,ServerConfig &serv);
-std::string TrimOWS( const std::string &value);
 bool prepareCgi(const HttpRequest &req, ServerConfig &srv,
                 CgiRequestContext &cont,LocationConfig &Lconf);
 bool GetAbsolutePath(const std::string &path, std::string &absolutePath);
-Httpresponse handleResponse(int &status, HttpRequest &req,
-    ServerConfig &serv,SessionManager &sessions);
+
 #endif

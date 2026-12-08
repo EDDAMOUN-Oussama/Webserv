@@ -94,15 +94,13 @@ void CgiHandler::complete()
         _result.error = "CGI request cancelled";
     else if (_failed)
         _result.error = _failureReason;
-    else if (!_waitStatusValid || !WIFEXITED(_waitStatus) ||
-             WEXITSTATUS(_waitStatus) != 0)
+    else if (!_waitStatusValid || !WIFEXITED(_waitStatus) || WEXITSTATUS(_waitStatus) != 0)
         _result.error = "CGI interpreter exited unsuccessfully";
     else
     {
         _result.success = true;
         _result.rawOutput.swap(_process.output);
     }
-
     _finished = true;
 }
 
@@ -119,8 +117,7 @@ CgiHandleStatus CgiHandler::currentStatus() const
     return (CGI_HANDLE_FAILED);
 }
 
-CgiHandleStatus CgiHandler::handleCGI(short stdinRevents, short stdoutRevents,
-                                      unsigned long nowMs)
+CgiHandleStatus CgiHandler::handleCGI(short stdinRevents, short stdoutRevents, unsigned long nowMs)
 {
     if (!_started || _finished)
         return (currentStatus());
@@ -222,11 +219,6 @@ int CgiHandler::stdinFd() const
 int CgiHandler::stdoutFd() const
 {
     return (_process.stdoutFd);
-}
-
-bool CgiHandler::isFinished() const
-{
-    return (_finished);
 }
 
 const CgiResult &CgiHandler::getResult() const

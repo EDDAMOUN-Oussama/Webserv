@@ -1,9 +1,5 @@
-#ifndef WS_SHARED_CONFIGTYPES_HPP
-#define WS_SHARED_CONFIGTYPES_HPP
-
-// SHARED CONTRACT: coordinate changes with Redouane and Hassan.
-// Public fields preserve source compatibility with existing project code.
-// A later private/getter migration requires a team-wide API change.
+#ifndef CONFIGTYPES_HPP
+#define CONFIGTYPES_HPP
 
 #include <cstddef>
 #include <map>

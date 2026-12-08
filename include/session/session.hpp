@@ -12,21 +12,21 @@ std::map<std::string, std::string> ParseCookies(const std::string &header);
 
 struct Session
 {
-    std::map<std::string, std::string> data;   // ex: data["user"] = "kenza"
-    time_t expires;                            // wa9tash t-sala
+    std::map<std::string, std::string> data;
+    time_t expires;
 };
 
 class SessionManager
 {
 private:
-    std::map<std::string, Session> _sessions;  // SID -> Session
-    int _ttl;                                  // modda dyal session (tawani)
+    std::map<std::string, Session> _sessions;
+    int _ttl;
     static std::string GenerateId();
 
 public:
     SessionManager(int ttl = 3600);
-    std::string Create();                      // session jdida, kat-rje3 SID
-    Session *Get(const std::string &id);       // NULL ila ma kaynach wla tsala
+    std::string Create();
+    Session *Get(const std::string &id);
     void Destroy(const std::string &id);
     void Cleanup();
 };

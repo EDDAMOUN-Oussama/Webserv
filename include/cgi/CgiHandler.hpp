@@ -75,7 +75,6 @@ class CgiHandler
 
         int stdinFd() const;
         int stdoutFd() const;
-        bool isFinished() const;
         const CgiResult &getResult() const;
 };
 

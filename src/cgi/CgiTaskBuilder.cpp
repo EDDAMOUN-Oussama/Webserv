@@ -1,6 +1,4 @@
-/*this is the first of changed*/
 #include "http/httpResponse.hpp"
-/*this is the end of changed*/
 #include "cgi/CgiTaskBuilder.hpp"
 
 CgiRequestContext::CgiRequestContext(): scriptPath(), scriptName(), pathInfo(), remoteAddress(), remotePort(0){}

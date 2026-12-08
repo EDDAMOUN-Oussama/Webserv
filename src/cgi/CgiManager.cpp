@@ -115,8 +115,7 @@ void CgiManager::executeChild(const CgiTask &task, int input[2], int output[2],
     close(input[0]);
     close(output[1]);
 
-    if (dup2(childIn, STDIN_FILENO) < 0 ||
-        dup2(childOut, STDOUT_FILENO) < 0)
+    if (dup2(childIn, STDIN_FILENO) < 0 || dup2(childOut, STDOUT_FILENO) < 0)
         std::exit(126);
 
     close(childIn);
@@ -155,8 +154,7 @@ bool CgiManager::spawn(const CgiTask &task, CgiProcess &process,
 
     int input[2] = {-1, -1};
     int output[2] = {-1, -1};
-    if (!createPipes(input, output, error) ||
-        !preparePipes(input, output, error))
+    if (!createPipes(input, output, error) || !preparePipes(input, output, error))
         return (false);
 
     const pid_t pid = fork();
@@ -198,8 +196,7 @@ void CgiManager::closeStdout(CgiProcess &process)
     process.stdoutClosed = true;
 }
 
-CgiIoStatus CgiManager::onStdinWritable(CgiProcess &process,
-                                        const CgiTask &task)
+CgiIoStatus CgiManager::onStdinWritable(CgiProcess &process, const CgiTask &task)
 {
     if (process.stdinClosed || process.stdinFd < 0)
         return (CGI_IO_CLOSED);
@@ -214,9 +211,7 @@ CgiIoStatus CgiManager::onStdinWritable(CgiProcess &process,
     if (amount > 16384)
         amount = 16384;
 
-    const ssize_t count = write(process.stdinFd,
-                                task.stdinBody.data() + process.writtenToChild,
-                                amount);
+    const ssize_t count = write(process.stdinFd, task.stdinBody.data() + process.writtenToChild, amount);
     if (count > 0)
     {
         process.writtenToChild += static_cast<std::size_t>(count);
@@ -231,8 +226,7 @@ CgiIoStatus CgiManager::onStdinWritable(CgiProcess &process,
     return (CGI_IO_PENDING);
 }
 
-CgiIoStatus CgiManager::onStdoutReadable(CgiProcess &process,
-                                         std::size_t maxOutput)
+CgiIoStatus CgiManager::onStdoutReadable(CgiProcess &process, std::size_t maxOutput)
 {
     if (process.stdoutClosed || process.stdoutFd < 0)
         return (CGI_IO_CLOSED);
@@ -253,7 +247,6 @@ CgiIoStatus CgiManager::onStdoutReadable(CgiProcess &process,
         closeStdout(process);
         return (CGI_IO_CLOSED);
     }
-
     return (CGI_IO_PENDING);
 }
 

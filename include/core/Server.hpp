@@ -19,7 +19,6 @@
 #include "../shared/ConfigTypes.hpp"
 #include <sys/time.h>
 #include "../cgi/CgiHandler.hpp"
-#include "../cgi/CgiResponseParser.hpp"
 #include "../cgi/CgiTaskBuilder.hpp"
 #include "../session/session.hpp"
 
