@@ -17,7 +17,7 @@ echo "not happy"           > "$SITE/YoupiBanane/Yeah/not_happy.bad_extension"
 echo "<h1>webserv tester</h1>" > "$SITE/index.html"
 
 # 3. Directory for POST bodies
-mkdir -p "$SITE/post_body"
+mkdir -p "$SITE/post_body"  
 
 # 4. The two binaries come from the 42 subject page
 for bin in tester cgi_tester; do
