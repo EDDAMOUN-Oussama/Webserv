@@ -27,8 +27,6 @@ class CgiResult
         CgiResult();
 };
 
-// One CgiHandler instance owns exactly one CGI job. Do not copy it.
-// The EventLoop must retain it until handleCGI() returns a terminal status.
 class CgiHandler
 {
     private:
@@ -71,8 +69,6 @@ class CgiHandler
                    unsigned long timeoutMs, std::size_t maxOutput,
                    std::string &error);
 
-        // Call ONLY after the shared EventLoop has called its ONE poll().
-        // Pass revents for this job's current stdinFd and stdoutFd, or 0.
         CgiHandleStatus handleCGI(short stdinRevents, short stdoutRevents,
                                   unsigned long nowMs);
         void cancel(unsigned long nowMs);

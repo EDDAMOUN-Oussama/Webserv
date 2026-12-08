@@ -25,9 +25,7 @@ bool Client::sendData()
 
 bool Client::recvData()
 {
-/*this is the first of changed*/
     char buf[65536];
-/*this is the end of changed*/
     ssize_t n = recv(_fd, buf, sizeof(buf), 0);
     if (n > 0)
     {
@@ -44,9 +42,7 @@ void Client::setOutput(const std::string &res)
     _sent = 0;
 }
 
-/*this is the first of changed*/
 std::string &Client::getInput()
-/*this is the end of changed*/
 {
     return _inbuf;
 }

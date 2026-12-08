@@ -3,7 +3,6 @@
 
 #include <string>
 
-// Oussama: internal normalized endpoint used before publishing ServerConfig.
 class ListenEndpoint
 {
 private:

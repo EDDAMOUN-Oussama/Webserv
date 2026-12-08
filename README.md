@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by haboucha, rmouafik, oeddamou.*
+*This project has been created as part of the 42 curriculum by oeddamou, haboucha, rmouafik.*
 
 # Webserv
 

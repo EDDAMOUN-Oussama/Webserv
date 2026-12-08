@@ -9,7 +9,6 @@
 #include <string>
 #include <vector>
 
-// Oussama: implementation detail. Redouane and Hassan use ConfigParser only.
 class ConfigSyntaxParser
 {
     private:

@@ -1,7 +1,3 @@
-// REDOUANE owns program entry point; OUSSAMA owns configuration parsing.
-// Run: ./webserv [config_file]. Default: config/default.conf.
-// The scaffold compiles but intentionally does NOT yet serve HTTP traffic.
-
 #include <iostream>
 #include <string>
 #include <vector>

@@ -10,14 +10,12 @@ bool ConfigSyntaxParser::locationDirective(const std::string &name, const std::v
         {
             if (!once(seen, name, line)) 
                 return (false);
-/*this is the first of changed*/
         }
         if (name == "client_max_body_size")
         {
             if (!once(seen, name, line) || !exactly(name, args, 1, line))
                 return false;
             return parseBodySize(args[0], location.maxBodySize) || fail(line, "invalid body size");
-/*this is the end of changed*/
         }
         if (name == "root" || name == "index")
         {

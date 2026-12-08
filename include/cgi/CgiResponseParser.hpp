@@ -4,8 +4,6 @@
 #include <string>
 #include "../http/httpResponse.hpp"
 
-// Parses the CGI protocol header block. Hassan's HTTP writer serializes
-// the resulting shared HttpResponse; this class never writes to a socket.
 class CgiResponseParser
 {
     private:
