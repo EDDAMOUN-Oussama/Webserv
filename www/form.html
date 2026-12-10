@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webserv POST Test</title>
+    <script>document.documentElement.classList.add('js');</script>
+    <style>
+        :root {
+            --bg: #eef0f6;
+            --card: rgba(255,255,255,.72);
+            --text: #14171c;
+            --muted: #6b7280;
+            --border: rgba(20,23,28,.09);
+            --field: rgba(255,255,255,.7);
+            --accent: #4f46e5;
+            --accent2: #db2777;
+            --accent-hover: #4338ca;
+            --accent-soft: rgba(79,70,229,.10);
+            --spot: rgba(79,70,229,.10);
+            --danger: #dc2626;
+            --ok-bg: #e8f8ee;  --ok-text: #14532d;  --ok-border: #a7e3bd;
+            --err-bg: #fdecec; --err-text: #7f1d1d; --err-border: #f5b5b5;
+            --grid: rgba(79,70,229,.22);
+            --glow: rgba(99,102,241,.85);
+            --radius: 18px;
+        }
+        body.dark {
+            --bg: #07080d;
+            --card: rgba(22,25,33,.68);
+            --text: #e9ebf0;
+            --muted: #9aa0aa;
+            --border: rgba(255,255,255,.08);
+            --field: rgba(10,12,18,.65);
+            --accent: #818cf8;
+            --accent2: #f472b6;
+            --accent-hover: #6366f1;
+            --accent-soft: rgba(129,140,248,.14);
+            --spot: rgba(129,140,248,.13);
+            --ok-bg: #0f2a1b;  --ok-text: #b7ebc9;  --ok-border: #1f4a30;
+            --err-bg: #2b1515; --err-text: #f5c2c2; --err-border: #5a2323;
+            --grid: rgba(129,140,248,.28);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            max-width: 740px;
+            margin: 0 auto;
+            padding: 20px 20px 80px;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            transition: background .3s, color .3s;
+        }
+
+        /* ---------- 3D background: aurora + perspective floor grid ---------- */
+        .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .5; }
+        .b1 { width: 520px; height: 520px; background: var(--accent);  top: -160px; left: -120px; animation: drift1 18s ease-in-out infinite alternate; }
+        .b2 { width: 460px; height: 460px; background: var(--accent2); top: 10%; right: -160px; opacity: .35; animation: drift2 22s ease-in-out infinite alternate; }
+        .floor {
+            position: absolute; left: -50%; right: -50%; bottom: -10vh; height: 70vh;
+            background-image:
+                linear-gradient(var(--grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+            background-size: 64px 64px;
+            transform: perspective(520px) rotateX(62deg);
+            transform-origin: center bottom;
+            -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+                    mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+            animation: gridmove 3s linear infinite;
+        }
+        @keyframes gridmove { to { background-position: 0 64px, 0 0; } }
+        @keyframes drift1 { to { transform: translate(120px, 90px) scale(1.15); } }
+        @keyframes drift2 { to { transform: translate(-140px, 120px) scale(.9); } }
+
+        /* ---------- 3D hero ---------- */
+        .hero { text-align: center; margin-bottom: 28px; }
+        .scene {
+            position: relative; height: 300px; perspective: 1000px;
+            display: grid; place-items: center;
+        }
+        .scene::before {
+            content: ''; position: absolute; width: 340px; height: 340px; border-radius: 50%;
+            background: radial-gradient(circle, var(--glow) 0%, transparent 65%);
+            opacity: .42; filter: blur(24px); transition: background .5s;
+        }
+        .scene[data-state="ok"]  { --glow: rgba(34,197,94,.9); }
+        .scene[data-state="err"] { --glow: rgba(239,68,68,.9); }
+
+        .world {
+            position: relative; width: 0; height: 0;
+            transform-style: preserve-3d;
+            transform: rotateX(var(--rx, -8deg)) rotateY(var(--ry, 0deg));
+            transition: transform .25s ease-out;
+        }
+        .float { transform-style: preserve-3d; animation: bob 4.5s ease-in-out infinite; }
+        @keyframes bob { 50% { transform: translateY(-14px); } }
+
+        .cube {
+            --s: 112px; --h: calc(var(--s) / 2);
+            position: absolute; width: var(--s); height: var(--s);
+            left: calc(var(--s) / -2); top: calc(var(--s) / -2);
+            transform-style: preserve-3d;
+            animation: spin 16s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotateX(-28deg) rotateY(0deg); }
+            to   { transform: rotateX(-28deg) rotateY(360deg); }
+        }
+        .face {
+            position: absolute; inset: 0; display: grid; place-items: center;
+            font: 800 17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: .1em; color: #fff; text-shadow: 0 0 14px rgba(255,255,255,.7);
+            background: linear-gradient(135deg, rgba(129,140,248,.62), rgba(236,72,153,.42));
+            border: 1px solid rgba(255,255,255,.42);
+            box-shadow: inset 0 0 34px rgba(255,255,255,.2), 0 0 24px rgba(129,140,248,.35);
+            backdrop-filter: blur(3px);
+            border-radius: 6px;
+        }
+        .f1 { transform: translateZ(var(--h)); }
+        .f2 { transform: rotateY(180deg) translateZ(var(--h)); }
+        .f3 { transform: rotateY(90deg)  translateZ(var(--h)); }
+        .f4 { transform: rotateY(-90deg) translateZ(var(--h)); }
+        .f5 { transform: rotateX(90deg)  translateZ(var(--h)); }
+        .f6 { transform: rotateX(-90deg) translateZ(var(--h)); }
+        .cube.pulse .face { animation: flash .8s ease-out; }
+        @keyframes flash { 0% { filter: brightness(2.4) saturate(1.5); } 100% { filter: none; } }
+
+        .orbit {
+            position: absolute; width: 270px; height: 270px; left: -135px; top: -135px;
+            border-radius: 50%; transform-style: preserve-3d;
+            border: 1.5px solid rgba(129,140,248,.55);
+            box-shadow: 0 0 22px rgba(129,140,248,.25), inset 0 0 22px rgba(129,140,248,.15);
+        }
+        .o1 { transform: rotateX(76deg); }
+        .o2 { width: 330px; height: 330px; left: -165px; top: -165px; transform: rotateX(76deg) rotateY(38deg); border-color: rgba(244,114,182,.5); box-shadow: 0 0 22px rgba(244,114,182,.22); }
+        .spinner { position: absolute; inset: 0; transform-style: preserve-3d; animation: rz 6s linear infinite; }
+        .o2 .spinner { animation-duration: 9s; animation-direction: reverse; }
+        @keyframes rz { to { transform: rotateZ(360deg); } }
+        .sat {
+            position: absolute; top: -8px; left: 50%; margin-left: -8px; width: 16px; height: 16px; border-radius: 50%;
+            background: #fff; box-shadow: 0 0 20px 6px var(--accent), 0 0 4px 1px #fff;
+        }
+        .o2 .sat { box-shadow: 0 0 20px 6px var(--accent2), 0 0 4px 1px #fff; }
+
+        .shadow {
+            position: absolute; bottom: 8px; left: 50%; width: 170px; height: 26px; margin-left: -85px;
+            background: radial-gradient(ellipse, rgba(0,0,0,.4), transparent 70%); filter: blur(5px);
+            animation: shadow 4.5s ease-in-out infinite;
+        }
+        @keyframes shadow { 50% { transform: scale(.78); opacity: .6; } }
+
+        h1 {
+            font-size: 34px; margin: 4px 0 6px; letter-spacing: -0.03em;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        h2 { font-size: 18px; margin: 0 0 16px; display: flex; align-items: center; gap: 10px; }
+        h3 { font-size: 14px; margin: 22px 0 6px; }
+
+        .num {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; border-radius: 9px; flex: none;
+            background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff;
+            font-size: 13px; font-weight: 700; box-shadow: 0 6px 16px -4px var(--accent);
+        }
+
+        /* ---------- cards ---------- */
+        form {
+            background:
+                radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), var(--spot-now, transparent), transparent 70%),
+                var(--card);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            padding: 24px; border-radius: var(--radius); margin-bottom: 20px;
+            box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 18px 40px -22px rgba(0,0,0,.35);
+        }
+        form:hover { --spot-now: var(--spot); }
+
+        .js form { opacity: 0; transform: perspective(900px) translateY(36px) rotateX(12deg); transform-origin: top center; }
+        .js form.in { opacity: 1; transform: none; transition: opacity .7s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+
+        label { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
+
+        input, textarea {
+            width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
+            background: var(--field); border: 1px solid var(--border); border-radius: 12px; outline: none;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+        textarea { resize: vertical; }
+        input[type="file"] { padding: 8px; cursor: pointer; }
+
+        button {
+            font: inherit; font-weight: 600; font-size: 14px; padding: 10px 16px; margin-top: 12px;
+            border: none; border-radius: 12px; color: #fff; cursor: pointer;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            box-shadow: 0 8px 20px -8px var(--accent);
+            transition: transform .15s, box-shadow .15s, filter .15s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 14px 26px -10px var(--accent); filter: brightness(1.08); }
+        button:active { transform: translateY(0); }
+        form button[type="submit"] { width: 100%; }
+
+        .ghost { background: var(--accent-soft); color: var(--accent); box-shadow: none; border: 1px solid var(--border); }
+        .ghost:hover { box-shadow: none; background: var(--spot); }
+
+        .row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .row button { flex: 1; min-width: 120px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+        .grid button { margin-top: 0; width: 100%; text-align: left; }
+
+        .result {
+            margin-top: 16px; padding: 12px 14px; border-radius: 12px;
+            background: var(--field); border: 1px solid var(--border);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+            white-space: pre-wrap; word-break: break-all;
+        }
+        .result[hidden] { display: none; }
+        .ok  { background: var(--ok-bg);  color: var(--ok-text);  border-color: var(--ok-border); }
+        .err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+        .note { color: var(--muted); font-size: 13px; margin: 0; }
+        code { background: var(--accent-soft); color: var(--accent); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+
+        .file-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 8px 0; border-bottom: 1px solid var(--border);
+            font-family: system-ui, sans-serif; white-space: normal;
+        }
+        .file-row:last-child { border-bottom: none; }
+        .file-row a { flex: 1; word-break: break-all; color: var(--accent); text-decoration: none; }
+        .file-row a:hover { text-decoration: underline; }
+        .file-row button {
+            width: auto; margin: 0; padding: 6px 12px; font-size: 13px; box-shadow: none;
+            background: var(--err-bg); color: var(--danger); border: 1px solid var(--err-border);
+        }
+        .file-row button:hover { background: var(--danger); color: #fff; }
+        #files { margin-top: 12px; }
+
+        @media (max-width: 520px) {
+            .scene { height: 250px; transform: scale(.8); }
+            h1 { font-size: 26px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            .js form { opacity: 1; transform: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg" aria-hidden="true">
+        <div class="blob b1"></div>
+        <div class="blob b2"></div>
+        <div class="floor"></div>
+    </div>
+
+    <header class="hero">
+        <div class="scene" id="scene" aria-hidden="true">
+            <div class="world" id="world">
+                <div class="float">
+                    <div class="orbit o1"><div class="spinner"><span class="sat"></span></div></div>
+                    <div class="orbit o2"><div class="spinner"><span class="sat"></span></div></div>
+                    <div class="cube" id="cube">
+                        <div class="face f1">GET</div>
+                        <div class="face f2">POST</div>
+                        <div class="face f3">DELETE</div>
+                        <div class="face f4">CGI</div>
+                        <div class="face f5">200</div>
+                        <div class="face f6">404</div>
+                    </div>
+                </div>
+            </div>
+            <div class="shadow"></div>
+        </div>
+        <h1>Webserv POST Tester</h1>
+    </header>
+
+    <!-- Test 1: form fields, sent as urlencoded body -->
+    <form id="f1">
+        <h2><span class="num">1</span> Basic POST Form</h2>
+
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="Enter username" required>
+
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="Enter email" required>
+
+        <label for="message">Message</label>
+        <textarea id="message" name="message" rows="5" placeholder="Write something..."></textarea>
+
+        <button type="submit">Send POST</button>
+        <div class="result" id="r1" hidden></div>
+    </form>
+
+    <!-- Test 2: file upload, raw body -->
+    <form id="f2">
+        <h2><span class="num">2</span> File Upload POST</h2>
+
+        <label for="filename">Choose a file</label>
+        <input type="file" id="filename" name="file" required>
+
+        <button type="submit">Upload File</button>
+        <div class="result" id="r2" hidden></div>
+    </form>
+
+    <!-- Test 3: large body -->
+    <form id="f3">
+        <h2><span class="num">3</span> Large POST Body</h2>
+
+        <label for="large">Large text payload</label>
+        <textarea id="large" name="large_data" rows="12" placeholder="Paste a large amount of text here..."></textarea>
+
+        <button type="submit">Send Large POST</button>
+        <div class="result" id="r3" hidden></div>
+    </form>
+
+    <!-- Test 4: list uploaded files and delete them -->
+    <form id="f4" onsubmit="return false">
+        <h2><span class="num">4</span> Uploaded files (GET / DELETE)</h2>
+        <button type="button" class="ghost" id="refresh" style="margin-top:0">Refresh list</button>
+        <div class="result" id="files">Loading...</div>
+        <div class="result" id="r4" hidden></div>
+    </form>
+
+    <!-- Test 5: CGI -->
+    <form id="f5" onsubmit="return false">
+        <h2><span class="num">5</span> CGI tests</h2>
+
+        <div class="grid">
+            <button type="button" class="ghost" onclick="cgi('GET','/cgi/hello.py?name=redouane&x=1')">GET hello.py (query string)</button>
+            <button type="button" class="ghost" onclick="cgi('GET','/cgi/hello.py/extra/path')">GET hello.py + PATH_INFO</button>
+            <button type="button" class="ghost" onclick="cgi('GET','/cgi/hello.php?name=php')">GET hello.php</button>
+            <button type="button" class="ghost" onclick="cgi('GET','/cgi/slow.py')">GET slow.py (3 s)</button>
+            <button type="button" class="ghost" onclick="cgi('GET','/cgi/status.py')">GET status.py (expect 418)</button>
+            <button type="button" class="ghost" onclick="cgi('GET','/cgi/crash.py')">GET crash.py (expect 502)</button>
+            <button type="button" class="ghost" onclick="cgi('GET','/cgi/loop.py')">GET loop.py (expect 504 after 20 s)</button>
+            <button type="button" class="ghost" onclick="cgi('GET','/cgi/nope.py')">GET nope.py (expect 404)</button>
+        </div>
+
+        <label for="cgibody">POST body for echo.py / hello.php</label>
+        <textarea id="cgibody" rows="3">hello cgi</textarea>
+        <div class="row">
+            <button type="button" onclick="cgi('POST','/cgi/echo.py', document.getElementById('cgibody').value)">POST echo.py</button>
+            <button type="button" onclick="cgi('POST','/cgi/hello.php', document.getElementById('cgibody').value)">POST hello.php</button>
+        </div>
+
+        <div class="result" id="r5" hidden></div>
+    </form>
+
+    <!-- Test 6: cookies and sessions (bonus) -->
+    <form id="f6" onsubmit="return false">
+        <h2><span class="num">6</span> Cookies and sessions (bonus)</h2>
+
+        <h3>A. Cookie set by the browser (JavaScript)</h3>
+        <p class="note">The theme cookie is created in the browser, sent back by the browser on every request, and read here after a reload.</p>
+        <div class="row">
+            <button type="button" class="ghost" onclick="setTheme('light')">Theme light</button>
+            <button type="button" class="ghost" onclick="setTheme('dark')">Theme dark</button>
+            <button type="button" class="ghost" onclick="clearTheme()">Delete theme cookie</button>
+        </div>
+
+        <h3>B. Cookie and session set by the server (Set-Cookie)</h3>
+        <p class="note">session.py creates a session, sends <code>Set-Cookie: sid=...; HttpOnly</code>, and finds it again from the <code>Cookie</code> header (<code>HTTP_COOKIE</code>). The sid is HttpOnly, so JavaScript cannot see it, but the browser still sends it.</p>
+
+        <label for="sessuser">User name (login)</label>
+        <input type="text" id="sessuser" value="redouane">
+
+        <div class="row">
+            <button type="button" onclick="sess('GET','status')">Status</button>
+            <button type="button" onclick="sess('GET','visit')">Visit (+1)</button>
+        </div>
+        <div class="row">
+            <button type="button" onclick="login()">Login (POST)</button>
+            <button type="button" class="ghost" onclick="sess('GET','logout')">Logout</button>
+        </div>
+        <div class="row">
+            <button type="button" class="ghost" onclick="showCookies()">Show document.cookie</button>
+            <button type="button" class="ghost" onclick="burst()">5 visits in a row</button>
+        </div>
+
+        <div class="result" id="cookies">document.cookie: (click "Show document.cookie")</div>
+        <div class="result" id="r6" hidden></div>
+    </form>
+
+<script>
+const UPLOAD = '/upload';
+const SESSION_URL = '/cgi/session.py';
+
+/* ---------- 3D scene: mouse parallax + cube reacts to every request ---------- */
+
+const scene = document.getElementById('scene');
+const world = document.getElementById('world');
+const cube  = document.getElementById('cube');
+let resetTimer;
+
+window.addEventListener('pointermove', e => {
+    const x = e.clientX / window.innerWidth  - 0.5;
+    const y = e.clientY / window.innerHeight - 0.5;
+    world.style.setProperty('--ry', (x * 50) + 'deg');
+    world.style.setProperty('--rx', (-8 - y * 34) + 'deg');
+});
+
+function pulse(state) {
+    cube.classList.remove('pulse');
+    void cube.offsetWidth;
+    cube.classList.add('pulse');
+    if (state) {
+        scene.dataset.state = state;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { delete scene.dataset.state; }, 1600);
+    }
+}
+
+// every fetch() makes the cube flash: green for 2xx, red for errors
+const _fetch = window.fetch.bind(window);
+window.fetch = async (...args) => {
+    pulse();
+    try {
+        const r = await _fetch(...args);
+        pulse(r.ok ? 'ok' : 'err');
+        return r;
+    } catch (e) {
+        pulse('err');
+        throw e;
+    }
+};
+
+/* cards: cursor spotlight + 3D reveal on scroll */
+document.querySelectorAll('form').forEach(f => {
+    f.addEventListener('pointermove', e => {
+        const b = f.getBoundingClientRect();
+        f.style.setProperty('--mx', (e.clientX - b.left) + 'px');
+        f.style.setProperty('--my', (e.clientY - b.top) + 'px');
+    });
+});
+const io = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+}, { threshold: 0.08 });
+document.querySelectorAll('form').forEach((f, i) => { f.style.transitionDelay = (i % 2) * 60 + 'ms'; io.observe(f); });
+
+/* ---------- tests (unchanged logic) ---------- */
+
+async function send(name, body, contentType, out) {
+    out.hidden = false;
+    out.className = 'result';
+    out.textContent = 'Sending...';
+    try {
+        const r = await fetch(UPLOAD + '/' + encodeURIComponent(name), {
+            method: 'POST',
+            headers: { 'Content-Type': contentType },
+            body: body
+        });
+        const text = await r.text();
+        out.className = 'result ' + (r.ok ? 'ok' : 'err');
+        out.textContent = 'Status: ' + r.status + '\nFile: ' + UPLOAD + '/' + name + '\n\n' + text.slice(0, 500);
+        listFiles();
+    } catch (e) {
+        out.className = 'result err';
+        out.textContent = 'Network error: ' + e;
+    }
+}
+
+async function listFiles() {
+    const box = document.getElementById('files');
+    try {
+        const r = await fetch(UPLOAD + '/');
+        if (!r.ok) {
+            box.textContent = 'List failed: ' + r.status + ' (is autoindex on for /upload ?)';
+            return;
+        }
+        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+        const names = [...doc.querySelectorAll('a')]
+            .map(a => decodeURIComponent(a.getAttribute('href')));
+        box.textContent = '';
+        if (names.length === 0) {
+            box.textContent = '(no files)';
+            return;
+        }
+        for (const name of names) {
+            const row = document.createElement('div');
+            row.className = 'file-row';
+
+            const link = document.createElement('a');
+            link.href = UPLOAD + '/' + encodeURIComponent(name);
+            link.target = '_blank';
+            link.textContent = name;
+
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.textContent = 'Delete';
+            del.onclick = () => deleteFile(name);
+
+            row.append(link, del);
+            box.appendChild(row);
+        }
+    } catch (e) {
+        box.textContent = 'Network error: ' + e;
+    }
+}
+
+async function deleteFile(name) {
+    const out = document.getElementById('r4');
+    out.hidden = false;
+    out.className = 'result';
+    out.textContent = 'Deleting...';
+    try {
+        const r = await fetch(UPLOAD + '/' + encodeURIComponent(name), { method: 'DELETE' });
+        out.className = 'result ' + (r.ok ? 'ok' : 'err');
+        out.textContent = 'DELETE ' + name + ' -> ' + r.status;
+    } catch (e) {
+        out.className = 'result err';
+        out.textContent = 'Network error: ' + e;
+    }
+    listFiles();
+}
+
+async function cgi(method, url, body) {
+    const out = document.getElementById('r5');
+    out.hidden = false;
+    out.className = 'result';
+    out.textContent = method + ' ' + url + ' ...';
+    const t0 = Date.now();
+    try {
+        const r = await fetch(url, { method, body });
+        const text = await r.text();
+        out.className = 'result ' + (r.ok ? 'ok' : 'err');
+        out.textContent = method + ' ' + url + '\nStatus: ' + r.status +
+            ' (' + (Date.now() - t0) + ' ms)\n\n' + text.slice(0, 1000);
+    } catch (e) {
+        out.className = 'result err';
+        out.textContent = 'Network error: ' + e;
+    }
+}
+
+/* ---------- cookies and sessions ---------- */
+
+function getCookie(name) {
+    const parts = document.cookie.split('; ');
+    for (const p of parts) {
+        const i = p.indexOf('=');
+        if (i > 0 && p.slice(0, i) === name) return decodeURIComponent(p.slice(i + 1));
+    }
+    return null;
+}
+
+function applyTheme() {
+    document.body.classList.toggle('dark', getCookie('theme') === 'dark');
+}
+
+function setTheme(value) {
+    document.cookie = 'theme=' + value + '; Path=/; Max-Age=3600; SameSite=Lax';
+    applyTheme();
+    showCookies();
+}
+
+function clearTheme() {
+    document.cookie = 'theme=; Path=/; Max-Age=0';
+    applyTheme();
+    showCookies();
+}
+
+function showCookies() {
+    document.getElementById('cookies').textContent =
+        'document.cookie: ' + (document.cookie || '(empty)') +
+        '\n(the HttpOnly "sid" cookie is intentionally not listed here: JavaScript cannot read it)';
+}
+
+async function sessCall(method, action, body) {
+    const out = document.getElementById('r6');
+    out.hidden = false;
+    try {
+        const r = await fetch(SESSION_URL + '?action=' + action, {
+            method,
+            credentials: 'same-origin',
+            headers: body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
+            body: body
+        });
+        const text = await r.text();
+        out.className = 'result ' + (r.ok ? 'ok' : 'err');
+        out.textContent = method + ' ' + action + ' -> ' + r.status + '\n\n' + text;
+        showCookies();
+    } catch (e) {
+        out.className = 'result err';
+        out.textContent = 'Network error: ' + e;
+    }
+}
+
+function sess(method, action) {
+    return sessCall(method, action);
+}
+
+function login() {
+    const user = document.getElementById('sessuser').value;
+    return sessCall('POST', 'login', 'user=' + encodeURIComponent(user));
+}
+
+async function burst() {
+    // sequential requests: the visit counter must go up by 5 on the same session
+    for (let i = 0; i < 5; i++) await sessCall('GET', 'visit');
+}
+
+/* ---------- forms 1 to 3 ---------- */
+
+const stamp = () => Date.now();
+
+document.getElementById('f1').addEventListener('submit', e => {
+    e.preventDefault();
+    const body = new URLSearchParams(new FormData(e.target)).toString();
+    send('form-' + stamp() + '.txt', body, 'application/x-www-form-urlencoded', document.getElementById('r1'));
+});
+
+document.getElementById('f2').addEventListener('submit', e => {
+    e.preventDefault();
+    const file = document.getElementById('filename').files[0];
+    if (!file) return;
+    send(file.name, file, file.type || 'application/octet-stream', document.getElementById('r2'));
+});
+
+document.getElementById('f3').addEventListener('submit', e => {
+    e.preventDefault();
+    const body = document.getElementById('large').value;
+    send('large-' + stamp() + '.txt', body, 'text/plain', document.getElementById('r3'));
+});
+
+document.getElementById('refresh').onclick = listFiles;
+applyTheme();
+showCookies();
+listFiles();
+</script>
+
+</body>
+</html>

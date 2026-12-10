@@ -1,5 +1,4 @@
 docs
-www
 webserv
 build/
 *.o
@@ -8,9 +7,6 @@ build/
 .idea/
 .DS_Store
 *.log
-www/uploads/*
-www/upload/*
-!www/uploads/.gitkeep
 tester
 cgi_tester
 checkgit
